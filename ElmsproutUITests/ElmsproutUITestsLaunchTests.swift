@@ -3,7 +3,6 @@
 //  ElmsproutUITests
 //
 //  Created by Reece Hutchison on 2026-05-22.
-// TODO: delete me later!
 //
 
 import XCTest
