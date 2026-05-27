@@ -33,18 +33,39 @@ struct HomeView: View {
         StreakStage.reclaimedDisplay(streakDay: streakDay, dailyScrollMinutes: dailyScrollMinutes)
     }
 
+    /// Cultural-yardstick comparison for the current reclaimed-minutes total.
+    ///
+    /// Computed from real numbers: each unit has its actual runtime in minutes,
+    /// we filter to comparisons where the user has accumulated at least one full
+    /// unit, then rotate through eligible options by streakDay so the user sees
+    /// a fresh comparison each day without it ever being numerically wrong.
+    ///
+    /// Day 1 (0 reclaimed) shows a kickoff line — no comparison makes sense yet.
     private var reclaimedComparison: String {
-        let lines = [
-            "That's half a Harry Potter audiobook",
-            "Or 3 Lord of the Rings films back-to-back",
-            "Roughly 14 episodes of The Office",
-            "About 2 full marathons",
-            "Or 3.5 viewings of Shrek 🫠",
-            "Enough to watch Inception twice",
-            "Like reading Gatsby front-to-back, 3x",
-            "1,800+ TikToks you didn't doomscroll"
+        let mins = reclaimedMinutes
+        guard mins > 0 else { return "Day 1. It starts now." }
+
+        struct Comp {
+            let unitMin: Double
+            let label: (Int) -> String
+        }
+        let comparisons: [Comp] = [
+            // unit runtimes in minutes (rough but honest)
+            Comp(unitMin: 0.5,  label: { n in "≈ \(n) TikToks you didn't doomscroll" }),
+            Comp(unitMin: 22,   label: { n in "Like \(n) episode\(n == 1 ? "" : "s") of The Office" }),
+            Comp(unitMin: 90,   label: { n in n == 1 ? "About a Shrek viewing 🫠" : "Or \(n) Shrek viewings 🫠" }),
+            Comp(unitMin: 148,  label: { n in n == 1 ? "Or one Inception viewing" : "Like \(n) Inceptions back-to-back" }),
+            Comp(unitMin: 186,  label: { n in n == 1 ? "About one Lord of the Rings film" : "Or \(n) Lord of the Rings films back-to-back" }),
+            Comp(unitMin: 240,  label: { n in n == 1 ? "A full read of Gatsby" : "Like reading Gatsby \(n)x" }),
+            Comp(unitMin: 480,  label: { n in n == 1 ? "A full 8-hour workday" : "About \(n) full workdays" }),
+            Comp(unitMin: 1260, label: { n in n == 1 ? "A Harry Potter audiobook" : "Or \(n) Harry Potter audiobooks" })
         ]
-        return lines[streakDay % lines.count]
+
+        let eligible = comparisons.filter { Double(mins) >= $0.unitMin }
+        guard !eligible.isEmpty else { return "" }
+        let chosen = eligible[streakDay % eligible.count]
+        let count = Int(Double(mins) / chosen.unitMin)
+        return chosen.label(count)
     }
 
     var body: some View {
@@ -76,10 +97,17 @@ struct HomeView: View {
                 .animation(.smooth(duration: 0.6), value: streakDay)
                 .padding(.top, 20)
 
+            // .id binds the Image identity to streakDay so SwiftUI treats a stage
+            // change as a new view (transition applies, no stale-image risk on
+            // midnight rollover). The midnightTicker @State + scenePhase handler
+            // below already force body re-evaluation at the rollover; this just
+            // makes the swap visible without an app refresh.
             Image(StreakStage.image(for: streakDay))
                 .resizable()
                 .scaledToFit()
                 .frame(height: 220)
+                .id("plant-stage-\(StreakStage.image(for: streakDay))")
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 .padding(.top, -10)
                 .padding(.bottom, 8)
                 .onTapGesture {
@@ -89,6 +117,7 @@ struct HomeView: View {
                         showingBrainRewiring = true
                     }
                 }
+                .animation(.easeInOut(duration: 0.6), value: StreakStage.image(for: streakDay))
 
             if plantName.isEmpty {
                 Button {

@@ -79,6 +79,17 @@ struct PledgeStep: View {
                             )
                             .focused($nameFocused)
                             .submitLabel(.done)
+                            .onSubmit { nameFocused = false }
+                            .toolbar {
+                                // Keyboard toolbar Done button — lets the user dismiss
+                                // the keyboard so the bottom "Sign and continue" CTA
+                                // is reachable without overlap weirdness.
+                                ToolbarItemGroup(placement: .keyboard) {
+                                    Spacer()
+                                    Button("Done") { nameFocused = false }
+                                        .fontWeight(.semibold)
+                                }
+                            }
                         Text("Just so you see your name on the pledge above.")
                             .font(.elmCaption)
                             .foregroundStyle(.secondary.opacity(0.8))

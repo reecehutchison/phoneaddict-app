@@ -231,13 +231,16 @@ struct OnboardingAnswers: Codable {
     var criteriaTotal: Int { ClinicalCriterion.allCases.count }
 
     /// Verdict label using BSMAS-validated threshold (4+ of 6 = behavioral addiction).
-    /// Matches the published cutoff for the Bergen Social Media Addiction Scale.
+    /// Matches the published cutoff for the Bergen Social Media Addiction Scale, but
+    /// we lean conviction one bucket higher than the strict scale: even 1 symptom
+    /// shows up as "at-risk" rather than "mild", because the marketing-honest read
+    /// of any single criterion is "this is already happening."
     var addictionVerdict: AddictionVerdict {
         switch criteriaCount {
-        case 6:    return .severe
-        case 4...5: return .moderate
-        case 2...3: return .atRisk
-        default:   return .mild
+        case 5...6: return .severe
+        case 3...4: return .moderate
+        case 1...2: return .atRisk
+        default:    return .mild   // 0 only
         }
     }
 
@@ -246,18 +249,18 @@ struct OnboardingAnswers: Codable {
 
         var label: String {
             switch self {
-            case .mild:     "an early-spectrum pattern"
-            case .atRisk:   "an early problematic-use pattern"
-            case .moderate: "a moderate pattern match"
-            case .severe:   "a high pattern match"
+            case .mild:     "no current pattern — but the algorithm is still tuned for you"
+            case .atRisk:   "early problematic-use signals"
+            case .moderate: "a clear problematic-use pattern"
+            case .severe:   "a high problematic-use pattern"
             }
         }
 
         var headline: String {
             switch self {
-            case .mild:     "You're early. Don't wait for it to get worse."
-            case .atRisk:   "You're on the on-ramp."
-            case .moderate: "Your responses match a moderate problematic-use pattern."
+            case .mild:     "You're clean today. Most people don't stay that way without a plan."
+            case .atRisk:   "Even one of these is a real signal. This is how it starts."
+            case .moderate: "You're past 'a habit.' Your responses fit a clear problematic-use pattern."
             case .severe:   "Your responses match a high problematic-use pattern on the BSMAS research scale."
             }
         }

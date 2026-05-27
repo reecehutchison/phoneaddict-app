@@ -14,12 +14,14 @@ struct CalculatingStep: View {
     @State private var bulletIndex: Int = 0
     @State private var advanced = false
     @State private var completed: Bool = false
+    /// Increments once per percent of progress so we can fire a haptic on every
+    /// single percent — the screen should buzz almost continuously while loading.
+    @State private var tickPercent: Int = 0
 
     private let duration: Double = 12
 
-    /// Quartile of progress (0–4). Used as a haptic trigger so impacts fire only at
-    /// 25/50/75/100% boundaries, not on every tick. Float comparison on Double has
-    /// rounding noise; bucketing into an Int gives a clean discrete signal.
+    /// Quartile of progress (0–4). Used as a separate heavier haptic trigger so
+    /// the 25/50/75/100% boundaries punch through the per-percent buzz.
     private var progressMilestone: Int { Int(progress * 4) }
 
     private var bullets: [String] {
@@ -100,12 +102,14 @@ struct CalculatingStep: View {
         .task {
             await runLoader()
         }
-        // Haptic moments — make the 12-second wait feel intentional under the thumb:
-        //  • light selection on each bullet rotation (~7 ticks total)
-        //  • light impact at 25/50/75/100% progress milestones
-        //  • success haptic the moment progress hits 100% (the payoff before auto-advance)
+        // Haptic moments — the goal is the user FEELS the app working. Stacked layers:
+        //  • selection tick every percent (100 buzzes across 12s ≈ 8/sec, near-continuous)
+        //  • heavy impact at every quartile (25/50/75/100%) punches through the buzz
+        //  • selection tick on each bullet rotation (~7 extra during the loop)
+        //  • success haptic when progress hits 100% — the payoff before auto-advance
+        .sensoryFeedback(.selection, trigger: tickPercent)
+        .sensoryFeedback(.impact(weight: .heavy, intensity: 1.0), trigger: progressMilestone)
         .sensoryFeedback(.selection, trigger: bulletIndex)
-        .sensoryFeedback(.impact(weight: .light), trigger: progressMilestone)
         .sensoryFeedback(.success, trigger: completed)
     }
 
@@ -133,6 +137,7 @@ struct CalculatingStep: View {
             try? await Task.sleep(for: .seconds(interval))
             await MainActor.run {
                 progress = Double(i) / Double(steps)
+                tickPercent = Int(progress * 100)
             }
         }
     }
