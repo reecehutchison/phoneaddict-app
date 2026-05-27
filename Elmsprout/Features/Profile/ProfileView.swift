@@ -277,6 +277,11 @@ struct ProfileView: View {
     // MARK: - Helpers
 
     private var formattedStartDate: String {
+        // Defense in depth: ContentView gates Profile behind hasCompletedOnboarding
+        // AND onboarding completion explicitly writes quitStartDate, so this should
+        // never be 0 in practice. But guarding here prevents a "Jan 1, 1970" leak
+        // if a future code path ever reaches Profile pre-write.
+        guard quitStartDate > 0 else { return "today" }
         let date = Date(timeIntervalSince1970: quitStartDate)
         let f = DateFormatter()
         f.dateStyle = .medium
@@ -312,7 +317,8 @@ struct ProfileView: View {
             "lastRelapseReflectionRaw",
             "lastRelapseStreakDays",
             "lastRelapseDate",
-            "lastPledgeDate"
+            "lastPledgeDate",
+            "onboardingCurrentStepRaw"  // resume pointer from OnboardingFlowModel
         ]
         let defaults = UserDefaults.standard
         for key in keys { defaults.removeObject(forKey: key) }

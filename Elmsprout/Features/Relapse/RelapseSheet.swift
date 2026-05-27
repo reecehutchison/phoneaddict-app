@@ -53,16 +53,14 @@ struct RelapseSheet: View {
     }
 
     private func commitReset() {
-        // Snapshot streak length before resetting (needed for future Log + the
-        // death-step's stage-aware emoji). Guard against unset quitStartDate (0)
-        // so a pre-onboarding relapse edge-case logs 0 instead of ~57 years.
+        // Snapshot the streak day shown to the user right before reset. We use the
+        // same 1-indexed helper as the rest of the app so the log entry matches
+        // what the relapse-confirm screen displayed ("Day 5 happened" → logged 5,
+        // not 4). Guard against unset quitStartDate (0) so a pre-onboarding
+        // relapse edge-case logs 0 instead of garbage.
         let oldStreakDays: Int = {
             guard quitStartDate > 0 else { return 0 }
-            return Calendar.current.dateComponents(
-                [.day],
-                from: Date(timeIntervalSince1970: quitStartDate),
-                to: .now
-            ).day ?? 0
+            return StreakStage.streakDay(quitStartDateRaw: quitStartDate)
         }()
 
         // Persist event metadata for the Log tab (summary view)

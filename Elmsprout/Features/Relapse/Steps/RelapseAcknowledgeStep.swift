@@ -8,6 +8,7 @@ import SwiftUI
 struct RelapseAcknowledgeStep: View {
     let model: RelapseFlowModel
     @Environment(\.dismiss) private var dismiss
+    @State private var plantName: String = ""
 
     var body: some View {
         VStack(spacing: 20) {
@@ -20,10 +21,11 @@ struct RelapseAcknowledgeStep: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("That's part of the process.")
+            Text(plantName.isEmpty ? "That's part of the process." : "\(plantName) is in trouble — but you're still here.")
                 .font(.elmSubtitle)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
 
             Text("A lapse is not a relapse.\nLet's figure out what happened.")
                 .font(.elmBody)
@@ -47,6 +49,9 @@ struct RelapseAcknowledgeStep: View {
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 40)
+        }
+        .onAppear {
+            plantName = OnboardingStore.load()?.plantName ?? ""
         }
     }
 }

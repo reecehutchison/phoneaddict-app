@@ -21,6 +21,18 @@ struct PledgeStep: View {
         model.answers.lineMode?.rule ?? "I will hold my line."
     }
 
+    private var plantName: String {
+        model.answers.plantName.trimmingCharacters(in: .whitespaces)
+    }
+
+    private var topReasons: [String] {
+        model.answers.reasons
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .prefix(3)
+            .map { $0 }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             OnboardingHeader(
@@ -49,9 +61,27 @@ struct PledgeStep: View {
                         Text("I, \(name.isEmpty ? "____" : name), commit to quitting short-form video.")
                             .font(.elmBodyEmphasis)
 
+                        if !topReasons.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Why I'm doing this:")
+                                    .font(.elmCaption)
+                                    .foregroundStyle(.secondary)
+                                ForEach(topReasons, id: \.self) { reason in
+                                    Text("• \(reason)")
+                                        .font(.elmBody)
+                                }
+                            }
+                        }
+
                         Text("My rule: \(lineRuleText)")
                             .font(.elmBody)
                             .foregroundStyle(.secondary)
+
+                        if !plantName.isEmpty {
+                            Text("My plant, \(plantName), grows when I hold the line.")
+                                .font(.elmBody)
+                                .foregroundStyle(.secondary)
+                        }
 
                         Text("I will open Elmsprout when I feel an urge. If I relapse, I will be honest, log it, and start over — not give up.")
                             .font(.elmBody)

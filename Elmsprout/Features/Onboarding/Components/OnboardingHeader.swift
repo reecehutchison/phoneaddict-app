@@ -35,5 +35,9 @@ struct OnboardingHeader: View {
 }
 
 #Preview {
-    OnboardingHeader(progressIndex: 5, total: 22, onBack: {})
+    OnboardingHeader(
+        progressIndex: 5,
+        total: OnboardingFlowModel.Step.visibleStepCount,
+        onBack: {}
+    )
 }

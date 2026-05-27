@@ -11,6 +11,7 @@ struct RelapseConfirmStep: View {
     let onCancel: () -> Void
 
     @AppStorage("quitStartDate") private var quitStartDate: Double = 0
+    @State private var plantName: String = ""
 
     private var streakDay: Int { StreakStage.streakDay(quitStartDateRaw: quitStartDate) }
 
@@ -26,7 +27,7 @@ struct RelapseConfirmStep: View {
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
 
-                Text("Day 1 starts when you're ready.\nWhat you learned isn't gone.")
+                Text(subhead)
                     .font(.elmBody)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -60,6 +61,9 @@ struct RelapseConfirmStep: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 40)
         }
+        .onAppear {
+            plantName = OnboardingStore.load()?.plantName ?? ""
+        }
     }
 
     private var headline: String {
@@ -69,6 +73,15 @@ struct RelapseConfirmStep: View {
         default:
             return "Day \(streakDay) happened. That's real."
         }
+    }
+
+    /// Sub-headline. Personalizes if the plant has a name — the death of "Greg"
+    /// hits harder than "your plant," which is the whole point of naming it.
+    private var subhead: String {
+        if plantName.isEmpty {
+            return "Day 1 starts when you're ready.\nWhat you learned isn't gone."
+        }
+        return "\(plantName) doesn't continue from here. A new one will.\nWhat you learned isn't gone."
     }
 }
 

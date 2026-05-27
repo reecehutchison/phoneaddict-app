@@ -239,9 +239,13 @@ struct HomeView: View {
         let needsPledge = lastPledgeDate == 0 || today > lastDay
         let needsMood = !EventStore.hasLoggedMoodToday()
 
-        if needsPledge {
+        // Guards prevent re-presenting an already-visible sheet when the app
+        // backgrounds and foregrounds — `reload()` fires from `.onAppear` and
+        // from `scenePhase == .active`, so without these guards a user who
+        // dismisses without committing would see the sheet bounce back.
+        if needsPledge, !showingPledge {
             showingPledge = true
-        } else if needsMood {
+        } else if needsMood, !showingMoodLog {
             showingMoodLog = true
         }
     }

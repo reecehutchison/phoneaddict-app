@@ -28,11 +28,13 @@ final class OnboardingFlowModel {
         case recoveryGraph        // 14
 
         // Phase 3 — Commit & Convert
+        // Order matters: plantName FIRST (anchor), then reasons (framed for the plant),
+        // then pledge (signed referencing both name + reasons), then summary.
         case chooseGoal           // 15
         case defineLine           // 16
-        case reasons              // 17  (writes OnboardingAnswers.reasons — anchors pledge + paywall)
-        case pledge               // 18  (sunk-cost device, references reasons)
-        case plantName            // 19  (endowment effect — naming the plant locks attachment)
+        case plantName            // 17  (endowment effect — naming the plant locks attachment)
+        case reasons              // 18  (writes OnboardingAnswers.reasons — anchors pledge + paywall)
+        case pledge               // 19  (climax: sunk-cost commitment that quotes name + reasons)
         case planSummary          // 20  (final personalized recap, now backed by real reasons + plantName)
 
         // Hand off to paywall
@@ -54,17 +56,38 @@ final class OnboardingFlowModel {
 
     // MARK: - State
 
-    var currentStep: Step = .welcome
-    var answers = OnboardingAnswers()
+    var currentStep: Step
+    var answers: OnboardingAnswers
 
     /// History stack for back navigation. We push before transitions so back can pop.
+    /// Intentionally NOT persisted — back stack rebuilds on resume from currentStep.
     private var history: [Step] = []
+
+    // MARK: - Resume key
+
+    private static let stepKey = "onboardingCurrentStepRaw"
+
+    // MARK: - Init
+
+    /// Resume the user where they left off if they backgrounded or force-quit mid-flow.
+    /// A 20-step onboarding with zero resume = the biggest single retention leak in the
+    /// app, so we persist on every advance/back and rehydrate on init. Paywall is the
+    /// one exception — if a previous session reached it but the user never tapped
+    /// "complete", reset to welcome so re-engagement starts clean instead of dumping
+    /// them on a paywall they didn't expect.
+    init() {
+        let savedRaw = UserDefaults.standard.integer(forKey: Self.stepKey)
+        let restored = Step(rawValue: savedRaw) ?? .welcome
+        self.currentStep = (restored == .paywall) ? .welcome : restored
+        self.answers = OnboardingStore.load() ?? OnboardingAnswers()
+    }
 
     // MARK: - Navigation
 
     func advance(to step: Step) {
         history.append(currentStep)
         currentStep = step
+        persistProgress()
     }
 
     func next() {
@@ -77,11 +100,23 @@ final class OnboardingFlowModel {
     func back() {
         guard let previous = history.popLast() else { return }
         currentStep = previous
+        persistProgress()
     }
 
     // MARK: - Persistence
 
     func complete() {
+        OnboardingStore.save(answers)
+        // Clear the in-progress pointer so a fresh re-onboard (e.g., from Profile's
+        // Reset Journey) starts at welcome instead of resuming the just-completed run.
+        UserDefaults.standard.removeObject(forKey: Self.stepKey)
+    }
+
+    /// Saves the current step + answers JSON after every transition. Each step writes
+    /// its captured value into `answers` on Continue, so this runs *after* that write
+    /// and the persisted snapshot reflects everything up to the current screen.
+    private func persistProgress() {
+        UserDefaults.standard.set(currentStep.rawValue, forKey: Self.stepKey)
         OnboardingStore.save(answers)
     }
 }

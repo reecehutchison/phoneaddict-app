@@ -120,31 +120,6 @@ enum ClinicalCriterion: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum WhereHeard: String, Codable, CaseIterable, Identifiable {
-    case tiktok, instagram, youtube, friend, appStore, other
-    var id: String { rawValue }
-    var label: String {
-        switch self {
-        case .tiktok:    "TikTok"
-        case .instagram: "Instagram"
-        case .youtube:   "YouTube"
-        case .friend:    "A friend told me"
-        case .appStore:  "App Store"
-        case .other:     "Somewhere else"
-        }
-    }
-    var emoji: String {
-        switch self {
-        case .tiktok:    "🎵"
-        case .instagram: "📸"
-        case .youtube:   "📺"
-        case .friend:    "🫂"
-        case .appStore:  "🍎"
-        case .other:     "✨"
-        }
-    }
-}
-
 enum Goal: String, Codable, CaseIterable, Identifiable {
     case quitForever, thirtyDays, cutDown
     var id: String { rawValue }
@@ -213,7 +188,6 @@ struct OnboardingAnswers: Codable {
     var howLongHooked: HookedDuration?
     var motivations: Set<Motivation> = []
     var clinicalCriteria: Set<ClinicalCriterion> = []
-    var whereHeard: WhereHeard?
     var goal: Goal?
     var lineMode: LineMode?
     var limitMinutes: Int = 30
