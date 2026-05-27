@@ -22,7 +22,7 @@ struct RelapseConfirmStep: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            StepNavBar(kind: .back) { model.currentStep = .reflection }
+            StepNavBar(kind: .back) { model.currentStep = .selfCompassion }
 
             Spacer()
 

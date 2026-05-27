@@ -35,7 +35,7 @@ struct RelapseAcknowledgeStep: View {
             Spacer()
 
             Button {
-                model.currentStep = .trigger
+                model.currentStep = .takeAPause
             } label: {
                 Text("Continue")
                     .font(.elmButton)

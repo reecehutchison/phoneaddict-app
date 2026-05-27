@@ -26,10 +26,9 @@ struct ResolutionStep: View {
         return elapsed + 1
     }
 
-    // TODO: replace with onboarding-captured dailyScrollMinutes when available
     private var hoursSaved: Int {
-        let dailyScrollMinutes = 90  // conservative placeholder
-        return (streakDay * dailyScrollMinutes) / 60
+        let dailyScrollMinutes = OnboardingStore.load()?.scrollMinutesPerDay ?? 120
+        return StreakStage.reclaimedMinutes(streakDay: streakDay, dailyScrollMinutes: dailyScrollMinutes) / 60
     }
 
     private struct Accomplishment {

@@ -7,8 +7,15 @@ import SwiftUI
 
 struct HomeView: View {
     @AppStorage("quitStartDate") private var quitStartDate: Double = Date().timeIntervalSince1970
+    @AppStorage("lastPledgeDate") private var lastPledgeDate: Double = 0
     @State private var showingRelapseFlow = false
     @State private var showingPanic = false
+    @State private var showingNamePlant = false
+    @State private var showingBrainRewiring = false
+    @State private var showingPledge = false
+    @State private var showingMoodLog = false
+    @State private var plantName: String = ""
+    @State private var dailyScrollMinutes: Int = 120
 
     // Forces body to re-render at midnight (and when app returns from background)
     // so the day counter rolls over without the user having to refresh manually.
@@ -23,14 +30,16 @@ struct HomeView: View {
         return elapsed + 1
     }
 
-    private var treeEmoji: String {
-        if streakDay < 7 { return "🌱" }
-        if streakDay < 30 { return "🌿" }
-        return "🌳"
+    private var treeEmoji: String { StreakStage.emoji(for: streakDay) }
+    private var stageLabel: String { StreakStage.label(for: streakDay) }
+
+    private var reclaimedMinutes: Int {
+        StreakStage.reclaimedMinutes(streakDay: streakDay, dailyScrollMinutes: dailyScrollMinutes)
     }
 
-    // TODO: replace with streakDay * dailyScrollMinutes from onboarding
-    private var reclaimedMinutes: Int { 312 }
+    private var reclaimedDisplay: String {
+        StreakStage.reclaimedDisplay(streakDay: streakDay, dailyScrollMinutes: dailyScrollMinutes)
+    }
 
     private var reclaimedComparison: String {
         let lines = [
@@ -47,7 +56,8 @@ struct HomeView: View {
     }
 
     var body: some View {
-        VStack {
+        ScrollView {
+            VStack {
             HStack {
                 Spacer()
                 Button {
@@ -77,12 +87,43 @@ struct HomeView: View {
             Text(treeEmoji)
                 .font(.system(size: 150))
                 .padding(.top, 5)
+                .padding(.bottom, -10)
+                .onTapGesture {
+                    if plantName.isEmpty {
+                        showingNamePlant = true
+                    } else {
+                        showingBrainRewiring = true
+                    }
+                }
 
-            // TODO: replace placeholder with streakDay * dailyScrollMinutes from onboarding
-            Text("5h 12m reclaimed")
+            if plantName.isEmpty {
+                Button {
+                    showingNamePlant = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 12))
+                        Text("Name your plant")
+                            .font(.elmCaption)
+                            .fontWeight(.semibold)
+                    }
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(Color.brandSprout.opacity(0.18))
+                    .clipShape(Capsule())
+                }
+            } else {
+                Text("\(plantName) the \(stageLabel)")
+                    .font(.elmQuote)
+                    .italic()
+                    .foregroundStyle(.secondary)
+            }
+
+            Text(reclaimedDisplay)
                 .font(.elmBodyEmphasis)
                 .foregroundStyle(.secondary)
-                .padding(.top, 10)
+                .padding(.top, 22)
 
             Text(reclaimedComparison)
                 .font(.elmCaption)
@@ -109,8 +150,10 @@ struct HomeView: View {
             .padding(.horizontal, 24)
             .padding(.top, 12)
 
-            Spacer()
+            Spacer(minLength: 24)
+            }
         }
+        .scrollIndicators(.hidden)
         .background(
             LinearGradient(
                 colors: [Color.softSky.opacity(0.5), Color.bgWarm],
@@ -119,12 +162,38 @@ struct HomeView: View {
             )
             .ignoresSafeArea()
         )
-        .fullScreenCover(isPresented: $showingPanic) {
+        .fullScreenCover(isPresented: $showingPanic, onDismiss: reload) {
             PanicView()
         }
-        .fullScreenCover(isPresented: $showingRelapseFlow) {
+        .fullScreenCover(isPresented: $showingRelapseFlow, onDismiss: reload) {
             RelapseSheet()
         }
+        .sheet(isPresented: $showingNamePlant) {
+            NamePlantSheet { newName in
+                saveName(newName)
+            }
+            .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showingBrainRewiring) {
+            BrainRewiringSheet(streakDay: streakDay, plantName: plantName)
+        }
+        .sheet(isPresented: $showingPledge, onDismiss: {
+            // After pledge dismisses, check if we also need to prompt the daily mood log.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                if !EventStore.hasLoggedMoodToday() {
+                    showingMoodLog = true
+                }
+            }
+        }) {
+            DailyPledgeSheet(streakDay: streakDay, plantName: plantName) {
+                lastPledgeDate = Date().timeIntervalSince1970
+            }
+            .interactiveDismissDisabled()
+        }
+        .sheet(isPresented: $showingMoodLog) {
+            MoodLogSheet(streakDay: streakDay) {}
+        }
+        .onAppear(perform: reload)
         .task(id: midnightTicker) {
             await sleepUntilNextMidnight()
             midnightTicker = .now
@@ -145,6 +214,51 @@ struct HomeView: View {
         let seconds = nextMidnight.timeIntervalSinceNow
         guard seconds > 0 else { return }
         try? await Task.sleep(for: .seconds(seconds))
+    }
+
+    private func reload() {
+        let answers = OnboardingStore.load()
+        plantName = answers?.plantName ?? ""
+        dailyScrollMinutes = answers?.scrollMinutesPerDay ?? 120
+
+        // Mirror to the App Group so the widget reads the same state.
+        SharedDefaults.mirror(
+            quitStartDate: Date(timeIntervalSince1970: quitStartDate),
+            plantName: plantName,
+            dailyScrollMinutes: dailyScrollMinutes
+        )
+
+        maybeShowDailyPledge()
+    }
+
+    /// First app open of the day:
+    /// - Show the AM pledge if not yet pledged today
+    /// - Otherwise, show the mood log if not yet logged today
+    /// - If both done, show nothing
+    /// The pledge's onDismiss handler chains to the mood log so users see both.
+    private func maybeShowDailyPledge() {
+        let calendar = Calendar.current
+        let lastDay = calendar.startOfDay(for: Date(timeIntervalSince1970: lastPledgeDate))
+        let today = calendar.startOfDay(for: .now)
+        let needsPledge = lastPledgeDate == 0 || today > lastDay
+        let needsMood = !EventStore.hasLoggedMoodToday()
+
+        // Small delay so the home renders before the sheet animates in.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            if needsPledge {
+                showingPledge = true
+            } else if needsMood {
+                showingMoodLog = true
+            }
+        }
+    }
+
+    private func saveName(_ name: String) {
+        var answers = OnboardingStore.load() ?? OnboardingAnswers()
+        answers.plantName = name
+        OnboardingStore.save(answers)
+        plantName = name
+        SharedDefaults.setPlantName(name)
     }
 }
 

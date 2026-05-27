@@ -8,12 +8,16 @@ import SwiftUI
 struct ReadReasonsStep: View {
     let model: PanicFlowModel
 
-    // TODO: replace placeholder reasons with array captured during onboarding
-    private let placeholderReasons = [
+    private let fallbackReasons = [
         "I want my attention span back.",
         "I'm tired of feeling like a zombie at the end of the day.",
         "I want to be present for the people I love."
     ]
+
+    private var reasons: [String] {
+        let saved = OnboardingStore.load()?.reasons ?? []
+        return saved.isEmpty ? fallbackReasons : saved
+    }
 
     var body: some View {
         VStack(spacing: 24) {
@@ -34,7 +38,7 @@ struct ReadReasonsStep: View {
             Spacer()
 
             VStack(spacing: 14) {
-                ForEach(Array(placeholderReasons.enumerated()), id: \.offset) { _, reason in
+                ForEach(Array(reasons.enumerated()), id: \.offset) { _, reason in
                     Text(reason)
                         .font(.elmQuote)
                         .italic()

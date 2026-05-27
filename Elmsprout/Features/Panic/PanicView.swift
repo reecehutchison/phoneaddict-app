@@ -40,6 +40,11 @@ struct PanicView: View {
                 case .resolution:
                     ResolutionStep(model: model) {
                         urgesResisted += 1
+                        EventStore.appendUrge(UrgeEvent(
+                            halt: model.haltSelection?.rawValue,
+                            tool: model.toolChosen?.rawValue,
+                            rating: model.postRating
+                        ))
                         dismiss()
                     }
                 }

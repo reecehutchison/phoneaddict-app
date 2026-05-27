@@ -4,13 +4,402 @@
 //
 
 import SwiftUI
+import StoreKit
 
 struct ProfileView: View {
+    @AppStorage("quitStartDate") private var quitStartDate: Double = Date().timeIntervalSince1970
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
+
+    @State private var answers: OnboardingAnswers = OnboardingAnswers()
+    @State private var editingReasons = false
+    @State private var editingLine = false
+    @State private var editingIntentions = false
+    @State private var showingResetConfirm = false
+    @State private var restorePurchasesAlert: RestoreState = .idle
+
+    enum RestoreState { case idle, info, noSubscription }
+
+    @Environment(\.openURL) private var openURL
+
+    private var streakDay: Int {
+        let calendar = Calendar.current
+        let startDay = calendar.startOfDay(for: Date(timeIntervalSince1970: quitStartDate))
+        let today = calendar.startOfDay(for: .now)
+        let elapsed = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
+        return elapsed + 1
+    }
+
     var body: some View {
-        VStack {
-            Text("Profile")
-                .font(.largeTitle)
-            Spacer()
+        ScrollView {
+            VStack(spacing: 16) {
+                identityHeader
+                myWhySection
+                myLineSection
+                ifThenSection
+                subscriptionSection
+                supportSection
+                resetButton
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            .padding(.bottom, 40)
+        }
+        .background(
+            LinearGradient(
+                colors: [Color.softSky.opacity(0.35), Color.bgWarm],
+                startPoint: .top,
+                endPoint: .center
+            )
+            .ignoresSafeArea()
+        )
+        .onAppear { reload() }
+        .sheet(isPresented: $editingReasons, onDismiss: reload) {
+            EditReasonsSheet(answers: $answers)
+        }
+        .sheet(isPresented: $editingLine, onDismiss: reload) {
+            EditLineSheet(answers: $answers)
+        }
+        .sheet(isPresented: $editingIntentions, onDismiss: reload) {
+            EditIntentionsSheet(answers: $answers)
+        }
+        .alert("Reset your journey?", isPresented: $showingResetConfirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Reset everything", role: .destructive) { resetAll() }
+        } message: {
+            Text("This wipes your streak, your reasons, your line, and all settings. You'll go through onboarding again. This can't be undone.")
+        }
+        .alert("Restore purchases", isPresented: Binding(
+            get: { restorePurchasesAlert == .info },
+            set: { if !$0 { restorePurchasesAlert = .idle } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Real purchase restore lands once RevenueCat is wired up after Apple Developer enrollment.")
+        }
+        .alert("No active subscription", isPresented: Binding(
+            get: { restorePurchasesAlert == .noSubscription },
+            set: { if !$0 { restorePurchasesAlert = .idle } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("You don't have an active subscription yet. Once you subscribe, you can manage it here.")
+        }
+    }
+
+    // MARK: - Sections
+
+    private var identityHeader: some View {
+        VStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(Color.brandSprout.opacity(0.18))
+                    .frame(width: 96, height: 96)
+                Text("🌱")
+                    .font(.system(size: 56))
+            }
+
+            if !answers.pledgeName.isEmpty {
+                Text(answers.pledgeName)
+                    .font(.elmTitle)
+            }
+
+            Text("Quitting short-form video since \(formattedStartDate)")
+                .font(.elmCaption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            HStack(spacing: 6) {
+                Text("🔥")
+                Text("Day \(streakDay)")
+                    .font(.elmBodyEmphasis)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Color.warmPeach.opacity(0.25))
+            .clipShape(Capsule())
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+    }
+
+    private var myWhySection: some View {
+        ProfileSection(
+            title: "My why",
+            subtitle: "Your reasons + what drives the scroll.",
+            trailingAction: { editingReasons = true },
+            trailingLabel: "Edit"
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                if answers.reasons.isEmpty {
+                    Text("No reasons saved yet.")
+                        .font(.elmCaption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(Array(answers.reasons.enumerated()), id: \.offset) { idx, reason in
+                            HStack(alignment: .top, spacing: 8) {
+                                Text("\(idx + 1).")
+                                    .font(.elmCaption)
+                                    .foregroundStyle(Color.accentColor)
+                                Text(reason)
+                                    .font(.elmBody)
+                            }
+                        }
+                    }
+                }
+
+                if !answers.motivations.isEmpty {
+                    FlowChips(items: answers.motivations.map { "\($0.emoji) \($0.label)" })
+                        .padding(.top, 6)
+                }
+            }
+        }
+    }
+
+    private var myLineSection: some View {
+        ProfileSection(
+            title: "My line",
+            subtitle: "What counts as a relapse.",
+            trailingAction: { editingLine = true },
+            trailingLabel: "Edit"
+        ) {
+            if let line = answers.lineMode {
+                HStack(alignment: .top, spacing: 12) {
+                    Text(line.emoji)
+                        .font(.system(size: 30))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(line.label)
+                            .font(.elmBodyEmphasis)
+                        Text(line.rule)
+                            .font(.elmCaption)
+                            .foregroundStyle(.secondary)
+                        if line == .limit {
+                            Text("Daily limit: \(answers.limitMinutes) min")
+                                .font(.elmCaption)
+                                .foregroundStyle(Color.accentColor)
+                                .padding(.top, 2)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+            } else {
+                Text("No line defined yet.")
+                    .font(.elmCaption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var ifThenSection: some View {
+        ProfileSection(
+            title: "If/then plans",
+            subtitle: "Pre-decided moves for the urge moment.",
+            trailingAction: { editingIntentions = true },
+            trailingLabel: "Edit"
+        ) {
+            if answers.implementationIntentions.isEmpty {
+                Text("No plans saved yet.")
+                    .font(.elmCaption)
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(answers.implementationIntentions) { intent in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("When \(intent.trigger.lowercaseFirst())")
+                                .font(.elmCaption)
+                                .foregroundStyle(.secondary)
+                            Text("→ \(intent.action)")
+                                .font(.elmBody)
+                        }
+                        .padding(.vertical, 6)
+                    }
+                }
+            }
+        }
+    }
+
+    private var subscriptionSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Subscription")
+                .font(.elmCardTitle)
+                .padding(.horizontal, 4)
+                .padding(.top, 4)
+
+            VStack(spacing: 8) {
+                ProfileRow(icon: "💳", label: "Manage subscription") {
+                    Task { await openManageSubscriptions() }
+                }
+                ProfileRow(icon: "↺", label: "Restore purchases") {
+                    restorePurchasesAlert = .info
+                }
+            }
+        }
+    }
+
+    private var supportSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Support & legal")
+                .font(.elmCardTitle)
+                .padding(.horizontal, 4)
+                .padding(.top, 4)
+
+            VStack(spacing: 8) {
+                ProfileRow(icon: "✉️", label: "Contact support") {
+                    if let url = URL(string: "mailto:elmsprout.co@gmail.com") {
+                        openURL(url)
+                    }
+                }
+                ProfileRow(icon: "🔒", label: "Privacy policy") {
+                    if let url = URL(string: "https://elmsprout.co/privacy") {
+                        openURL(url)
+                    }
+                }
+                ProfileRow(icon: "📄", label: "Terms of use") {
+                    if let url = URL(string: "https://elmsprout.co/terms") {
+                        openURL(url)
+                    }
+                }
+            }
+        }
+    }
+
+    private var resetButton: some View {
+        VStack(spacing: 4) {
+            ProfileRow(
+                icon: "🪓",
+                label: "Reset my journey",
+                showsChevron: false,
+                destructive: true
+            ) {
+                showingResetConfirm = true
+            }
+            Text("Wipes your streak, reasons, and settings.")
+                .font(.elmCaption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.top, 12)
+    }
+
+    // MARK: - Helpers
+
+    private var formattedStartDate: String {
+        let date = Date(timeIntervalSince1970: quitStartDate)
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .none
+        return f.string(from: date)
+    }
+
+    private func reload() {
+        answers = OnboardingStore.load() ?? OnboardingAnswers()
+    }
+
+    @MainActor
+    private func openManageSubscriptions() async {
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first else { return }
+        do {
+            try await AppStore.showManageSubscriptions(in: scene)
+        } catch {
+            // No active subscription — show a clearer message than the silent failure.
+            restorePurchasesAlert = .noSubscription
+        }
+    }
+
+    private func resetAll() {
+        // Wipe @AppStorage keys
+        let keys = [
+            "hasCompletedOnboarding",
+            "quitStartDate",
+            "urgesResisted",
+            "relapseCount",
+            "lastRelapseTriggerRaw",
+            "lastRelapseReflectionRaw",
+            "lastRelapseStreakDays",
+            "lastRelapseDate",
+            "lastPledgeDate"
+        ]
+        let defaults = UserDefaults.standard
+        for key in keys { defaults.removeObject(forKey: key) }
+
+        OnboardingStore.clear()
+        EventStore.clear()
+        NotificationScheduler.cancelAll()
+        SharedDefaults.clear()
+        // hasCompletedOnboarding toggles last so ContentView swaps back to OnboardingView.
+        hasCompletedOnboarding = false
+    }
+}
+
+// MARK: - String helper
+
+private extension String {
+    func lowercaseFirst() -> String {
+        guard let first else { return self }
+        return first.lowercased() + dropFirst()
+    }
+}
+
+// MARK: - Flow chips
+
+struct FlowChips: View {
+    let items: [String]
+
+    var body: some View {
+        FlexibleLayout(spacing: 8) {
+            ForEach(items, id: \.self) { item in
+                Text(item)
+                    .font(.elmCaption)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.brandSprout.opacity(0.18))
+                    .clipShape(Capsule())
+            }
+        }
+    }
+}
+
+/// Minimal flow layout that wraps chips onto multiple lines.
+struct FlexibleLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var totalHeight: CGFloat = 0
+        var rowWidth: CGFloat = 0
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if rowWidth + size.width > maxWidth {
+                totalHeight += rowHeight + spacing
+                rowWidth = size.width + spacing
+                rowHeight = size.height
+            } else {
+                rowWidth += size.width + spacing
+                rowHeight = max(rowHeight, size.height)
+            }
+        }
+        totalHeight += rowHeight
+        return CGSize(width: maxWidth == .infinity ? rowWidth : maxWidth, height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x: CGFloat = bounds.minX
+        var y: CGFloat = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
         }
     }
 }

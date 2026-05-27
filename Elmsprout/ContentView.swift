@@ -8,7 +8,17 @@
 import SwiftUI
 
 struct ContentView: View {
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
+
     var body: some View {
+        if hasCompletedOnboarding {
+            mainTabs
+        } else {
+            OnboardingView()
+        }   
+    }
+
+    private var mainTabs: some View {
         TabView {
             HomeView()
                 .tabItem {

@@ -9,8 +9,10 @@ import Foundation
 final class RelapseFlowModel {
     enum Step: Equatable {
         case acknowledge
+        case takeAPause        // 30s forced timer (Marlatt's urge-passes-in-90s research)
         case trigger
         case reflection
+        case selfCompassion    // Neff/Germer 3-prompt break (Witkiewitz RCT: prevents catastrophizing → full collapse)
         case confirm
     }
 

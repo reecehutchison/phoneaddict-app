@@ -35,10 +35,12 @@ struct RelapseSheet: View {
 
             Group {
                 switch model.currentStep {
-                case .acknowledge: RelapseAcknowledgeStep(model: model)
-                case .trigger:     RelapseTriggerStep(model: model)
-                case .reflection:  RelapseReflectionStep(model: model)
-                case .confirm:     RelapseConfirmStep(
+                case .acknowledge:    RelapseAcknowledgeStep(model: model)
+                case .takeAPause:     TakeAPauseStep(model: model)
+                case .trigger:        RelapseTriggerStep(model: model)
+                case .reflection:     RelapseReflectionStep(model: model)
+                case .selfCompassion: SelfCompassionStep(model: model)
+                case .confirm:        RelapseConfirmStep(
                                         model: model,
                                         onReset: commitReset,
                                         onCancel: { dismiss() }
@@ -59,15 +61,39 @@ struct RelapseSheet: View {
             to: .now
         ).day ?? 0
 
-        // Persist event metadata for the future Log tab
+        // Persist event metadata for the Log tab (summary view)
         relapseCount += 1
         lastRelapseTriggerRaw = model.selectedTrigger?.rawValue ?? ""
         lastRelapseReflectionRaw = model.selectedReflection?.rawValue ?? ""
         lastRelapseStreakDays = oldStreakDays
         lastRelapseDate = Date().timeIntervalSince1970
 
+        // Append to event history (Log tab timeline)
+        EventStore.appendRelapse(RelapseEvent(
+            trigger: model.selectedTrigger?.rawValue ?? "",
+            reflection: model.selectedReflection?.rawValue ?? "",
+            streakDaysBroken: oldStreakDays
+        ))
+
         // Commit the reset itself
         quitStartDate = Date().timeIntervalSince1970
+
+        // The old plant died with the streak. Clear its name so the next plant
+        // can be named fresh on the home screen.
+        if var answers = OnboardingStore.load() {
+            answers.plantName = ""
+            OnboardingStore.save(answers)
+        }
+
+        // Mirror to App Group so the widget reflects Day 1 + empty plant name.
+        SharedDefaults.mirror(
+            quitStartDate: Date(timeIntervalSince1970: quitStartDate),
+            plantName: "",
+            dailyScrollMinutes: nil
+        )
+
+        // Refresh notifications — streak just changed
+        NotificationScheduler.schedule()
 
         // Dismiss back to home. Death animation will live on home screen (future work).
         dismiss()

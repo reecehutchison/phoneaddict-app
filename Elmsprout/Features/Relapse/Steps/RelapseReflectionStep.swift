@@ -42,7 +42,7 @@ struct RelapseReflectionStep: View {
                     if model.selectedReflection == nil {
                         shakeTrigger += 1
                     } else {
-                        model.currentStep = .confirm
+                        model.currentStep = .selfCompassion
                     }
                 } label: {
                     Text("Continue")
