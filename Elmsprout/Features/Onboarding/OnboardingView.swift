@@ -26,7 +26,6 @@ struct OnboardingView: View {
             Group {
                 switch model.currentStep {
                 case .welcome:                  WelcomeStep(model: model)
-                case .buildAroundYou:           BuildAroundYouStep(model: model)
                 case .gender:                   GenderStep(model: model)
                 case .age:                      AgeStep(model: model)
                 case .platforms:                PlatformsStep(model: model)
@@ -34,7 +33,6 @@ struct OnboardingView: View {
                 case .howLongHooked:            HowLongHookedStep(model: model)
                 case .whyScroll:                WhyScrollStep(model: model)
                 case .clinicalCriteria:         ClinicalCriteriaStep(model: model)
-                case .whereHeard:               WhereHeardStep(model: model)
                 case .calculating:              CalculatingStep(model: model)
                 case .analysisComplete:         AnalysisCompleteStep(model: model)
                 case .addictionFraming:         AddictionFramingStep(model: model)
@@ -44,8 +42,9 @@ struct OnboardingView: View {
                 case .recoveryGraph:            RecoveryGraphStep(model: model)
                 case .chooseGoal:               ChooseGoalStep(model: model)
                 case .defineLine:               DefineLineStep(model: model)
+                case .reasons:                  ReasonsStep(model: model)
                 case .pledge:                   PledgeStep(model: model)
-                case .ratingPrompt:             RatingPromptStep(model: model)
+                case .plantName:                PlantNameStep(model: model)
                 case .planSummary:              PlanSummaryStep(model: model)
                 case .paywall:
                     OnboardingPaywallStep {

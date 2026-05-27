@@ -21,6 +21,7 @@ struct PlanSummaryStep: View {
     private var features: [Feature] {
         var out: [Feature] = []
 
+        let plant = model.answers.plantName.trimmingCharacters(in: .whitespaces)
         let goalText: String = {
             switch model.answers.goal {
             case .quitForever: "your forever-quit goal"
@@ -31,8 +32,8 @@ struct PlanSummaryStep: View {
         }()
         out.append(Feature(
             emoji: "🌱",
-            title: "Daily tree growth",
-            body: "A living visual of \(goalText). It grows clean; it chops if you relapse."
+            title: plant.isEmpty ? "Daily tree growth" : "\(plant) grows with you",
+            body: "A living visual of \(goalText). \(plant.isEmpty ? "It grows clean; it chops if you relapse." : "\(plant) grows clean; \(plant) chops if you relapse.")"
         ))
 
         if let top = model.answers.motivations.first {
@@ -57,11 +58,24 @@ struct PlanSummaryStep: View {
             ))
         }
 
-        out.append(Feature(
-            emoji: "❤️",
-            title: "Your reasons, always one tap away",
-            body: "Write your reasons for quitting once. They're there every time you feel an urge."
-        ))
+        // Echo the reasons the user just wrote — they're the emotional anchor.
+        let topReasons = model.answers.reasons
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .prefix(3)
+        if !topReasons.isEmpty {
+            out.append(Feature(
+                emoji: "❤️",
+                title: "Your reasons, always one tap away",
+                body: topReasons.joined(separator: " · ")
+            ))
+        } else {
+            out.append(Feature(
+                emoji: "❤️",
+                title: "Your reasons, always one tap away",
+                body: "Your reasons for quitting are one tap from any urge."
+            ))
+        }
 
         out.append(Feature(
             emoji: "📊",

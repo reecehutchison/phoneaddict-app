@@ -10,38 +10,36 @@ final class OnboardingFlowModel {
     enum Step: Int, CaseIterable, Equatable {
         // Phase 1 — Hook & Diagnose
         case welcome              // 0
-        case buildAroundYou       // 1
-        case gender               // 2
-        case age                  // 3
-        case platforms            // 4
-        case timeSpent            // 5
-        case howLongHooked        // 6
-        case whyScroll            // 7
-        case clinicalCriteria     // 8   (8-item DSM/BSMAS checklist)
-        case whereHeard           // 9
+        case gender               // 1
+        case age                  // 2
+        case platforms            // 3
+        case timeSpent            // 4
+        case howLongHooked        // 5
+        case whyScroll            // 6
+        case clinicalCriteria     // 7   (6-item BSMAS checklist)
 
         // Phase 2 — Mirror & Motivate
-        case calculating          // 10
-        case analysisComplete     // 11  (verdict — uses criteria count + Alter framing)
-        case addictionFraming     // 12  (3 narrative cards: mechanism + engineering + diagnosis)
-        case numericShock         // 13
-        case education            // 14  (cited facts carousel)
-        case pathToRecovery       // 15
-        case recoveryGraph        // 16
+        case calculating          // 8
+        case analysisComplete     // 9   (verdict — uses criteria count + Alter framing)
+        case addictionFraming     // 10  (3 narrative cards: mechanism + engineering + diagnosis)
+        case numericShock         // 11
+        case education            // 12  (cited facts carousel — trimmed to 3)
+        case pathToRecovery       // 13
+        case recoveryGraph        // 14
 
         // Phase 3 — Commit & Convert
-        case chooseGoal           // 17
-        case defineLine           // 18
-        case pledge               // 19
-        case ratingPrompt         // 20
-        case planSummary          // 21
+        case chooseGoal           // 15
+        case defineLine           // 16
+        case reasons              // 17  (writes OnboardingAnswers.reasons — anchors pledge + paywall)
+        case pledge               // 18  (sunk-cost device, references reasons)
+        case plantName            // 19  (endowment effect — naming the plant locks attachment)
+        case planSummary          // 20  (final personalized recap, now backed by real reasons + plantName)
 
         // Hand off to paywall
-        case paywall              // 22
+        case paywall              // 21
 
-        /// Position in the 21-step user-visible flow (welcome → planSummary).
-        /// Used by the progress bar. Returns nil for steps that shouldn't show progress
-        /// (welcome and paywall sit outside the bar).
+        /// Position in the visible flow (gender → planSummary). Used by the progress bar.
+        /// Returns nil for steps that sit outside the bar (welcome and paywall).
         var progressIndex: Int? {
             switch self {
             case .welcome, .paywall: return nil
@@ -49,10 +47,9 @@ final class OnboardingFlowModel {
             }
         }
 
-        static var visibleStepCount: Int {
-            // From buildAroundYou (1) through planSummary (21) inclusive = 21 visible steps.
-            21
-        }
+        /// Number of user-visible progress-bar steps. From gender (1) through planSummary (20)
+        /// inclusive = 20 steps. Welcome and paywall are intentionally outside the bar.
+        static var visibleStepCount: Int { 20 }
     }
 
     // MARK: - State

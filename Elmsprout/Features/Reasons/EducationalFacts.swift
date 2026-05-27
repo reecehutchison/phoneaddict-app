@@ -64,12 +64,12 @@ enum EducationalFacts {
         )
     ]
 
-    /// Strongest 5 facts for the onboarding carousel — ordered cultural → mechanism → harm → physical → hope.
+    /// Strongest 3 facts for the onboarding carousel — trimmed from 5 to reduce drop-off
+    /// (long carousels are conversion black holes). Picked the most quotable:
+    /// cultural anchor → mechanism → hope.
     static let carouselSelection: [EducationalFact] = [
         all[0], // Oxford brain rot
         all[1], // Brown slot machine
-        all[2], // Chiossi TikTok memory
-        all[3], // Tianjin MRI
         all[4], // PNAS Nexus recovery
     ]
 }
