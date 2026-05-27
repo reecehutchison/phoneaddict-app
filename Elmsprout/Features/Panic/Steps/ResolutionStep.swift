@@ -10,7 +10,7 @@ struct ResolutionStep: View {
     let onFinish: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("quitStartDate") private var quitStartDate: Double = Date().timeIntervalSince1970
+    @AppStorage("quitStartDate") private var quitStartDate: Double = 0
     // Reads the just-incremented value written by PanicView's onFinish handler
     @AppStorage("urgesResisted") private var urgesResisted: Int = 0
 
@@ -18,13 +18,7 @@ struct ResolutionStep: View {
     @State private var hasBounced = false
     @State private var shakeTrigger: Int = 0
 
-    private var streakDay: Int {
-        let calendar = Calendar.current
-        let startDay = calendar.startOfDay(for: Date(timeIntervalSince1970: quitStartDate))
-        let today = calendar.startOfDay(for: .now)
-        let elapsed = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
-        return elapsed + 1
-    }
+    private var streakDay: Int { StreakStage.streakDay(quitStartDateRaw: quitStartDate) }
 
     private var hoursSaved: Int {
         let dailyScrollMinutes = OnboardingStore.load()?.scrollMinutesPerDay ?? 120

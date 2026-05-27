@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct HomeView: View {
-    @AppStorage("quitStartDate") private var quitStartDate: Double = Date().timeIntervalSince1970
+    @AppStorage("quitStartDate") private var quitStartDate: Double = 0
     @AppStorage("lastPledgeDate") private var lastPledgeDate: Double = 0
     @State private var showingRelapseFlow = false
     @State private var showingPanic = false
@@ -22,14 +22,7 @@ struct HomeView: View {
     @State private var midnightTicker: Date = .now
     @Environment(\.scenePhase) private var scenePhase
 
-    private var streakDay: Int {
-        let calendar = Calendar.current
-        let startDay = calendar.startOfDay(for: Date(timeIntervalSince1970: quitStartDate))
-        let today = calendar.startOfDay(for: .now)
-        let elapsed = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
-        return elapsed + 1
-    }
-
+    private var streakDay: Int { StreakStage.streakDay(quitStartDateRaw: quitStartDate) }
     private var stageLabel: String { StreakStage.label(for: streakDay) }
 
     private var reclaimedMinutes: Int {
@@ -178,14 +171,7 @@ struct HomeView: View {
         .sheet(isPresented: $showingBrainRewiring) {
             BrainRewiringSheet(streakDay: streakDay, plantName: plantName)
         }
-        .sheet(isPresented: $showingPledge, onDismiss: {
-            // After pledge dismisses, check if we also need to prompt the daily mood log.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                if !EventStore.hasLoggedMoodToday() {
-                    showingMoodLog = true
-                }
-            }
-        }) {
+        .sheet(isPresented: $showingPledge) {
             DailyPledgeSheet(streakDay: streakDay, plantName: plantName) {
                 lastPledgeDate = Date().timeIntervalSince1970
             }
@@ -193,6 +179,15 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showingMoodLog) {
             MoodLogSheet(streakDay: streakDay) {}
+        }
+        // After the pledge sheet fully dismisses, chain into the mood log if needed.
+        // Using .onChange (instead of asyncAfter inside onDismiss) lets SwiftUI
+        // sequence the two sheets cleanly — onChange fires after state has settled,
+        // so we don't hit the "already presenting" race.
+        .onChange(of: showingPledge) { _, isPresented in
+            if !isPresented && !EventStore.hasLoggedMoodToday() {
+                showingMoodLog = true
+            }
         }
         .onAppear(perform: reload)
         .task(id: midnightTicker) {
@@ -236,7 +231,7 @@ struct HomeView: View {
     /// - Show the AM pledge if not yet pledged today
     /// - Otherwise, show the mood log if not yet logged today
     /// - If both done, show nothing
-    /// The pledge's onDismiss handler chains to the mood log so users see both.
+    /// The pledge → mood log chain is driven by .onChange(of: showingPledge) in body.
     private func maybeShowDailyPledge() {
         let calendar = Calendar.current
         let lastDay = calendar.startOfDay(for: Date(timeIntervalSince1970: lastPledgeDate))
@@ -244,13 +239,10 @@ struct HomeView: View {
         let needsPledge = lastPledgeDate == 0 || today > lastDay
         let needsMood = !EventStore.hasLoggedMoodToday()
 
-        // Small delay so the home renders before the sheet animates in.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            if needsPledge {
-                showingPledge = true
-            } else if needsMood {
-                showingMoodLog = true
-            }
+        if needsPledge {
+            showingPledge = true
+        } else if needsMood {
+            showingMoodLog = true
         }
     }
 

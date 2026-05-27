@@ -10,6 +10,20 @@ import Foundation
 
 enum StreakStage {
 
+    // MARK: - Streak day
+
+    /// Current streak day (1-indexed) computed from the persisted UNIX timestamp.
+    /// Treats `0` as "unset" → returns 1, so views never spuriously advance the
+    /// quit date on first init before onboarding writes it.
+    static func streakDay(quitStartDateRaw: Double) -> Int {
+        guard quitStartDateRaw > 0 else { return 1 }
+        let calendar = Calendar.current
+        let startDay = calendar.startOfDay(for: Date(timeIntervalSince1970: quitStartDateRaw))
+        let today = calendar.startOfDay(for: .now)
+        let elapsed = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
+        return elapsed + 1
+    }
+
     // MARK: - Stage label + image
 
     /// Plain-text stage label that pairs with the plant's name ("Greg the sprout").

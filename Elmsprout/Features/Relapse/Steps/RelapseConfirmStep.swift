@@ -10,15 +10,9 @@ struct RelapseConfirmStep: View {
     let onReset: () -> Void
     let onCancel: () -> Void
 
-    @AppStorage("quitStartDate") private var quitStartDate: Double = Date().timeIntervalSince1970
+    @AppStorage("quitStartDate") private var quitStartDate: Double = 0
 
-    private var streakDay: Int {
-        let calendar = Calendar.current
-        let startDay = calendar.startOfDay(for: Date(timeIntervalSince1970: quitStartDate))
-        let today = calendar.startOfDay(for: .now)
-        let elapsed = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
-        return elapsed + 1
-    }
+    private var streakDay: Int { StreakStage.streakDay(quitStartDateRaw: quitStartDate) }
 
     var body: some View {
         VStack(spacing: 20) {

@@ -11,7 +11,7 @@ struct RelapseSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // Mutated only by commitReset(). Read once to snapshot the broken streak length.
-    @AppStorage("quitStartDate") private var quitStartDate: Double = Date().timeIntervalSince1970
+    @AppStorage("quitStartDate") private var quitStartDate: Double = 0
 
     // Future-Log placeholders (most-recent-event only; SwiftData history comes with Log tab).
     @AppStorage("relapseCount") private var relapseCount: Int = 0
@@ -54,12 +54,16 @@ struct RelapseSheet: View {
 
     private func commitReset() {
         // Snapshot streak length before resetting (needed for future Log + the
-        // death-step's stage-aware emoji)
-        let oldStreakDays = Calendar.current.dateComponents(
-            [.day],
-            from: Date(timeIntervalSince1970: quitStartDate),
-            to: .now
-        ).day ?? 0
+        // death-step's stage-aware emoji). Guard against unset quitStartDate (0)
+        // so a pre-onboarding relapse edge-case logs 0 instead of ~57 years.
+        let oldStreakDays: Int = {
+            guard quitStartDate > 0 else { return 0 }
+            return Calendar.current.dateComponents(
+                [.day],
+                from: Date(timeIntervalSince1970: quitStartDate),
+                to: .now
+            ).day ?? 0
+        }()
 
         // Persist event metadata for the Log tab (summary view)
         relapseCount += 1

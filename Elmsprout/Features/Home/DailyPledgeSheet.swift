@@ -19,9 +19,10 @@ struct DailyPledgeSheet: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    private var answers: OnboardingAnswers {
-        OnboardingStore.load() ?? OnboardingAnswers()
-    }
+    // Loaded once in .onAppear instead of recomputed on every body render
+    // (OnboardingStore.load() JSON-decodes UserDefaults — way too expensive
+    // to call from a computed property hit by every animation frame).
+    @State private var answers: OnboardingAnswers = OnboardingAnswers()
 
     private var lineRule: String {
         answers.lineMode?.rule ?? "I won't scroll today."
@@ -129,6 +130,9 @@ struct DailyPledgeSheet: View {
             )
             .ignoresSafeArea()
         )
+        .onAppear {
+            answers = OnboardingStore.load() ?? OnboardingAnswers()
+        }
     }
 }
 

@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct LogView: View {
-    @AppStorage("quitStartDate") private var quitStartDate: Double = Date().timeIntervalSince1970
+    @AppStorage("quitStartDate") private var quitStartDate: Double = 0
     @AppStorage("urgesResisted") private var urgesResisted: Int = 0
     @AppStorage("relapseCount") private var relapseCount: Int = 0
     @AppStorage("lastRelapseStreakDays") private var lastRelapseStreakDays: Int = 0
@@ -47,16 +47,15 @@ struct LogView: View {
         .init(day: 365, emoji: "👑")
     ]
 
-    private var streakDay: Int {
-        let calendar = Calendar.current
-        let startDay = calendar.startOfDay(for: Date(timeIntervalSince1970: quitStartDate))
-        let today = calendar.startOfDay(for: .now)
-        let elapsed = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
-        return elapsed + 1
-    }
+    private var streakDay: Int { StreakStage.streakDay(quitStartDateRaw: quitStartDate) }
 
+    /// Longest streak ever — current streak vs. every past relapse's broken streak.
+    /// Reads the full relapse history (not just the most-recent event) so streaks
+    /// further back aren't lost when newer, shorter relapses overwrite the
+    /// `lastRelapseStreakDays` @AppStorage key.
     private var longestStreak: Int {
-        max(streakDay, lastRelapseStreakDays)
+        let pastBest = relapses.map(\.streakDaysBroken).max() ?? 0
+        return max(streakDay, pastBest)
     }
 
     private var reclaimedMinutes: Int {

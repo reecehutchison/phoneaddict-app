@@ -7,7 +7,7 @@ import SwiftUI
 import StoreKit
 
 struct ProfileView: View {
-    @AppStorage("quitStartDate") private var quitStartDate: Double = Date().timeIntervalSince1970
+    @AppStorage("quitStartDate") private var quitStartDate: Double = 0
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
 
     @State private var answers: OnboardingAnswers = OnboardingAnswers()
@@ -21,13 +21,7 @@ struct ProfileView: View {
 
     @Environment(\.openURL) private var openURL
 
-    private var streakDay: Int {
-        let calendar = Calendar.current
-        let startDay = calendar.startOfDay(for: Date(timeIntervalSince1970: quitStartDate))
-        let today = calendar.startOfDay(for: .now)
-        let elapsed = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
-        return elapsed + 1
-    }
+    private var streakDay: Int { StreakStage.streakDay(quitStartDateRaw: quitStartDate) }
 
     var body: some View {
         ScrollView {
@@ -74,7 +68,7 @@ struct ProfileView: View {
         ) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Real purchase restore lands once RevenueCat is wired up after Apple Developer enrollment.")
+            Text("Checking for previous purchases…")
         }
         .alert("No active subscription", isPresented: Binding(
             get: { restorePurchasesAlert == .noSubscription },

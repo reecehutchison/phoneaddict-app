@@ -16,6 +16,7 @@
 import Foundation
 import UserNotifications
 
+@MainActor
 enum NotificationScheduler {
 
     // MARK: - Morning ritual bank (8 AM slot)
@@ -47,7 +48,7 @@ enum NotificationScheduler {
         "The urge passes in 90 seconds. Your streak doesn't come back.",
         "You're too deep in to relapse over a boring Tuesday.",
         // Tree-growth celebrations
-        "Your tree grew today. That's your brain healing, visualized.",
+        "Your tree grew today. That's your brain rebuilding, visualized.",
         "New ring on the trunk. Quiet wins compound.",
         "Look at your tree. You did that by not scrolling.",
         // HALT check-ins
@@ -72,7 +73,7 @@ enum NotificationScheduler {
     static func requestPermissionAndSchedule() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
             guard granted else { return }
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 schedule()
             }
         }
@@ -85,7 +86,7 @@ enum NotificationScheduler {
         center.getNotificationSettings { settings in
             guard settings.authorizationStatus == .authorized
                   || settings.authorizationStatus == .provisional else { return }
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 refresh14DayWindow()
             }
         }

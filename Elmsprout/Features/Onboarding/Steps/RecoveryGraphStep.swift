@@ -48,7 +48,7 @@ struct RecoveryGraphStep: View {
                 Text("Brain rewiring over 90 days")
                     .font(.elmSubtitle)
                     .multilineTextAlignment(.center)
-                Text("Your dopamine system actually heals — with the right support.")
+                Text("Your dopamine system can rebuild — with the right support.")
                     .font(.elmCaption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

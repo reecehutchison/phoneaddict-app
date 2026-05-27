@@ -11,7 +11,7 @@ import SwiftUI
 
 struct InformationalDisclaimer: View {
     var body: some View {
-        Text("Informational only. Not medical advice. Talk to a qualified clinician for diagnosis or treatment.")
+        Text("Elmsprout is not a medical device and is not a substitute for professional medical or mental-health treatment. Informational only — talk to a qualified clinician for diagnosis or treatment.")
             .font(.elmCaption)
             .foregroundStyle(.secondary.opacity(0.75))
             .multilineTextAlignment(.center)
