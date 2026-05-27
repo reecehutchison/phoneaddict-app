@@ -96,6 +96,13 @@ struct ReasonsStep: View {
                 reasons[idx] = saved
             }
         }
+        .onDisappear {
+            // Persist partial typing even if the user navigates back without tapping
+            // Continue — otherwise back-nav silently throws away their work.
+            // OnboardingStore.save sanitizes empty entries, so blank slots don't poison
+            // future restores.
+            model.answers.reasons = trimmedReasons
+        }
     }
 
     private func reasonField(_ idx: Int) -> some View {

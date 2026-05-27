@@ -71,15 +71,26 @@ final class OnboardingFlowModel {
 
     /// Resume the user where they left off if they backgrounded or force-quit mid-flow.
     /// A 20-step onboarding with zero resume = the biggest single retention leak in the
-    /// app, so we persist on every advance/back and rehydrate on init. Paywall is the
-    /// one exception — if a previous session reached it but the user never tapped
-    /// "complete", reset to welcome so re-engagement starts clean instead of dumping
-    /// them on a paywall they didn't expect.
+    /// app, so we persist on every advance/back and rehydrate on init.
+    ///
+    /// Paywall exception: if a previous session reached the paywall but the user never
+    /// tapped "complete", we land them on `planSummary` (one softening screen, all their
+    /// real answers still hydrated) instead of dumping them straight back onto the
+    /// hardest screen in the flow. Better than `welcome` (which would force a 20-step
+    /// re-do) AND better than `paywall` (which feels punishing on re-entry).
     init() {
         let savedRaw = UserDefaults.standard.integer(forKey: Self.stepKey)
         let restored = Step(rawValue: savedRaw) ?? .welcome
-        self.currentStep = (restored == .paywall) ? .welcome : restored
+        self.currentStep = (restored == .paywall) ? .planSummary : restored
         self.answers = OnboardingStore.load() ?? OnboardingAnswers()
+
+        // Rebuild a synthetic linear history on resume so the back button isn't a dead
+        // no-op on the first interaction. If the user resumes at step 12 they expect
+        // back to take them to step 11, not silently nothing.
+        let all = Step.allCases
+        if let resumedIdx = all.firstIndex(of: self.currentStep), resumedIdx > 0 {
+            self.history = Array(all.prefix(resumedIdx))
+        }
     }
 
     // MARK: - Navigation

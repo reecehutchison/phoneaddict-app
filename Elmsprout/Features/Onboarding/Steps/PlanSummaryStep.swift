@@ -58,24 +58,14 @@ struct PlanSummaryStep: View {
             ))
         }
 
-        // Echo the reasons the user just wrote — they're the emotional anchor.
-        let topReasons = model.answers.reasons
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .prefix(3)
-        if !topReasons.isEmpty {
-            out.append(Feature(
-                emoji: "❤️",
-                title: "Your reasons, always one tap away",
-                body: topReasons.joined(separator: " · ")
-            ))
-        } else {
-            out.append(Feature(
-                emoji: "❤️",
-                title: "Your reasons, always one tap away",
-                body: "Your reasons for quitting are one tap from any urge."
-            ))
-        }
+        // Reasons live in PledgeStep (one screen back) — don't recap them verbatim
+        // here. The summary is a function-promise: where the reasons live + when
+        // they show up. Avoids the "victory-lap recap of a recap" feeling.
+        out.append(Feature(
+            emoji: "❤️",
+            title: "Your reasons, always one tap away",
+            body: "Pinned to the Reasons tab and surfaced in the panic button — one tap from any urge."
+        ))
 
         out.append(Feature(
             emoji: "📊",

@@ -21,7 +21,7 @@ struct RelapseAcknowledgeStep: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(plantName.isEmpty ? "That's part of the process." : "\(plantName) is in trouble — but you're still here.")
+            Text(plantName.isEmpty ? "That's part of the process." : "\(plantName) took the hit — and you came back to log it.")
                 .font(.elmSubtitle)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

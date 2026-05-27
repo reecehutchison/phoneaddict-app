@@ -81,7 +81,7 @@ struct RelapseConfirmStep: View {
         if plantName.isEmpty {
             return "Day 1 starts when you're ready.\nWhat you learned isn't gone."
         }
-        return "\(plantName) doesn't continue from here. A new one will.\nWhat you learned isn't gone."
+        return "\(plantName) ends here. A new one starts when you're ready.\nWhat you learned isn't gone."
     }
 }
 

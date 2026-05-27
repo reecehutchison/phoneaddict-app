@@ -78,7 +78,7 @@ struct PledgeStep: View {
                             .foregroundStyle(.secondary)
 
                         if !plantName.isEmpty {
-                            Text("My plant, \(plantName), grows when I hold the line.")
+                            Text("I will grow \(plantName) by holding the line.")
                                 .font(.elmBody)
                                 .foregroundStyle(.secondary)
                         }
