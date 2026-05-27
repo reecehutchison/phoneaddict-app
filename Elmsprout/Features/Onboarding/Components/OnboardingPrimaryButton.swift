@@ -15,11 +15,13 @@ struct OnboardingPrimaryButton: View {
     let action: () -> Void
 
     @State private var shakeTrigger: Int = 0
+    @State private var tapCount: Int = 0
 
     var body: some View {
         VStack(spacing: 8) {
             Button {
                 if isEnabled {
+                    tapCount += 1   // fires the success haptic via .sensoryFeedback below
                     action()
                 } else {
                     shakeTrigger += 1
@@ -46,6 +48,9 @@ struct OnboardingPrimaryButton: View {
             }
         }
         .sensoryFeedback(.warning, trigger: shakeTrigger)
+        // Medium impact on every successful Continue tap — cascades across all 18
+        // onboarding screens that use this button, giving the flow a tactile rhythm.
+        .sensoryFeedback(.impact(weight: .medium), trigger: tapCount)
         .animation(.easeInOut(duration: 0.2), value: isEnabled)
         .padding(.horizontal, 24)
         .padding(.bottom, 40)

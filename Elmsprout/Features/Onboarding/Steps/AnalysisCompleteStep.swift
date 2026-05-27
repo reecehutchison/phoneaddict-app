@@ -11,6 +11,7 @@ import SwiftUI
 
 struct AnalysisCompleteStep: View {
     let model: OnboardingFlowModel
+    @State private var verdictRevealed: Bool = false
 
     private var verdict: OnboardingAnswers.AddictionVerdict { model.answers.addictionVerdict }
     private var count: Int { model.answers.criteriaCount }
@@ -58,9 +59,6 @@ struct AnalysisCompleteStep: View {
                     framingCard
                         .padding(.horizontal, 24)
                         .padding(.top, 14)
-
-                    InformationalDisclaimer()
-                        .padding(.top, 18)
                 }
                 .padding(.bottom, 32)
             }
@@ -69,6 +67,11 @@ struct AnalysisCompleteStep: View {
                 model.next()
             }
         }
+        .onAppear {
+            // Heavy thump as the verdict lands — emotional weight of the diagnosis.
+            verdictRevealed = true
+        }
+        .sensoryFeedback(.impact(weight: .heavy), trigger: verdictRevealed)
     }
 
     private var criteriaCard: some View {

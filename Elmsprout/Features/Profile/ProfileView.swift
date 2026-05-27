@@ -13,7 +13,6 @@ struct ProfileView: View {
     @State private var answers: OnboardingAnswers = OnboardingAnswers()
     @State private var editingReasons = false
     @State private var editingLine = false
-    @State private var editingIntentions = false
     @State private var showingResetConfirm = false
     @State private var restorePurchasesAlert: RestoreState = .idle
 
@@ -29,10 +28,11 @@ struct ProfileView: View {
                 identityHeader
                 myWhySection
                 myLineSection
-                ifThenSection
                 subscriptionSection
                 supportSection
                 resetButton
+                InformationalDisclaimer()
+                    .padding(.top, 24)
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
@@ -52,9 +52,6 @@ struct ProfileView: View {
         }
         .sheet(isPresented: $editingLine, onDismiss: reload) {
             EditLineSheet(answers: $answers)
-        }
-        .sheet(isPresented: $editingIntentions, onDismiss: reload) {
-            EditIntentionsSheet(answers: $answers)
         }
         .alert("Reset your journey?", isPresented: $showingResetConfirm) {
             Button("Cancel", role: .cancel) {}
@@ -180,34 +177,6 @@ struct ProfileView: View {
                 Text("No line defined yet.")
                     .font(.elmCaption)
                     .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var ifThenSection: some View {
-        ProfileSection(
-            title: "If/then plans",
-            subtitle: "Pre-decided moves for the urge moment.",
-            trailingAction: { editingIntentions = true },
-            trailingLabel: "Edit"
-        ) {
-            if answers.implementationIntentions.isEmpty {
-                Text("No plans saved yet.")
-                    .font(.elmCaption)
-                    .foregroundStyle(.secondary)
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(answers.implementationIntentions) { intent in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("When \(intent.trigger.lowercaseFirst())")
-                                .font(.elmCaption)
-                                .foregroundStyle(.secondary)
-                            Text("→ \(intent.action)")
-                                .font(.elmBody)
-                        }
-                        .padding(.vertical, 6)
-                    }
-                }
             }
         }
     }

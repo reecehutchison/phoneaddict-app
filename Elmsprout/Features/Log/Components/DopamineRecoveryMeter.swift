@@ -113,9 +113,6 @@ struct DopamineRecoveryMeter: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 8)
-
-            InformationalDisclaimer()
-                .padding(.top, 4)
         }
         .padding(20)
         .frame(maxWidth: .infinity)

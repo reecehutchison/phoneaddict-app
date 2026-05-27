@@ -9,6 +9,7 @@ struct ReasonsView: View {
     @State private var answers: OnboardingAnswers = OnboardingAnswers()
     @State private var openingResourceURL: URL?
     @State private var editingReasons = false
+    @State private var editingIntentions = false
 
     private var reasons: [String] {
         answers.reasons
@@ -21,6 +22,7 @@ struct ReasonsView: View {
             VStack(spacing: 28) {
                 header
                 userReasonsSection
+                ifThenSection
                 educationalSection
                 resourcesSection
             }
@@ -39,6 +41,9 @@ struct ReasonsView: View {
         .onAppear(perform: reload)
         .sheet(isPresented: $editingReasons, onDismiss: reload) {
             EditReasonsSheet(answers: $answers)
+        }
+        .sheet(isPresented: $editingIntentions, onDismiss: reload) {
+            EditIntentionsSheet(answers: $answers)
         }
         .sheet(item: Binding(
             get: { openingResourceURL.map { IdentifiableURL(url: $0) } },
@@ -77,6 +82,55 @@ struct ReasonsView: View {
                     reasonCard(index: idx, text: reason)
                 }
             }
+        }
+    }
+
+    /// "If/then" implementation intentions — pre-decided moves for the urge moment.
+    /// Lives next to reasons because it's emotionally adjacent ("here's why" + "here's
+    /// what I do when X happens"). Moved from Profile in v1.1.
+    private var ifThenSection: some View {
+        VStack(spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("If/then plans")
+                        .font(.elmCardTitle)
+                    Text("Pre-decided moves for the urge moment.")
+                        .font(.elmCaption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(answers.implementationIntentions.isEmpty ? "Add" : "Edit") {
+                    editingIntentions = true
+                }
+                .font(.elmCaption)
+                .foregroundStyle(Color.accentColor)
+            }
+            .padding(.top, 4)
+
+            VStack(alignment: .leading, spacing: 10) {
+                if answers.implementationIntentions.isEmpty {
+                    Text("None saved yet. Tap Add to write one (\"When I feel bored, I will go for a walk\").")
+                        .font(.elmCaption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    ForEach(answers.implementationIntentions) { intent in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("When \(intent.trigger.lowercaseFirstChar())")
+                                .font(.elmCaption)
+                                .foregroundStyle(.secondary)
+                            Text("→ \(intent.action)")
+                                .font(.elmBody)
+                        }
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.thinMaterial)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
         }
     }
 
@@ -191,6 +245,15 @@ struct ReasonsView: View {
 private struct IdentifiableURL: Identifiable {
     let id = UUID()
     let url: URL
+}
+
+private extension String {
+    /// Mirror of the same helper in ProfileView — lowercases just the first character.
+    /// Used by the if/then section so "I feel bored" becomes "i feel bored" after "When ".
+    func lowercaseFirstChar() -> String {
+        guard let first else { return self }
+        return first.lowercased() + dropFirst()
+    }
 }
 
 #Preview {

@@ -127,10 +127,6 @@ struct ToolPickerStep: View {
             .padding(16)
             .background(.thinMaterial)
             .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(isRecommended ? Color.brandSprout.opacity(0.5) : Color.clear, lineWidth: 1.5)
-            )
             .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
         }
         .accessibilityLabel("\(option.title), \(option.duration)\(isRecommended ? ", suggested" : "")")

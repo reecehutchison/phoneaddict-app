@@ -42,9 +42,7 @@ struct OnboardingView: View {
                 case .recoveryGraph:            RecoveryGraphStep(model: model)
                 case .chooseGoal:               ChooseGoalStep(model: model)
                 case .defineLine:               DefineLineStep(model: model)
-                case .reasons:                  ReasonsStep(model: model)
                 case .pledge:                   PledgeStep(model: model)
-                case .plantName:                PlantNameStep(model: model)
                 case .planSummary:              PlanSummaryStep(model: model)
                 case .paywall:
                     OnboardingPaywallStep {

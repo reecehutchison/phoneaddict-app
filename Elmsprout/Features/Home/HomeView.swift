@@ -181,11 +181,12 @@ struct HomeView: View {
             MoodLogSheet(streakDay: streakDay) {}
         }
         // After the pledge sheet fully dismisses, chain into the mood log if needed.
+        // Day 1 is intentionally skipped — see maybeShowDailyPledge for the rationale.
         // Using .onChange (instead of asyncAfter inside onDismiss) lets SwiftUI
         // sequence the two sheets cleanly — onChange fires after state has settled,
         // so we don't hit the "already presenting" race.
         .onChange(of: showingPledge) { _, isPresented in
-            if !isPresented && !EventStore.hasLoggedMoodToday() {
+            if !isPresented && streakDay >= 2 && !EventStore.hasLoggedMoodToday() {
                 showingMoodLog = true
             }
         }
@@ -229,15 +230,19 @@ struct HomeView: View {
 
     /// First app open of the day:
     /// - Show the AM pledge if not yet pledged today
-    /// - Otherwise, show the mood log if not yet logged today
+    /// - Otherwise, show the mood log if not yet logged today (Day 2+ only)
     /// - If both done, show nothing
+    ///
+    /// Day 1 explicitly skips the mood log — the user *just* finished onboarding
+    /// and signed the pledge. Asking "how are you feeling" 30 seconds later doesn't
+    /// make sense; first real mood data point lands the morning of Day 2.
     /// The pledge → mood log chain is driven by .onChange(of: showingPledge) in body.
     private func maybeShowDailyPledge() {
         let calendar = Calendar.current
         let lastDay = calendar.startOfDay(for: Date(timeIntervalSince1970: lastPledgeDate))
         let today = calendar.startOfDay(for: .now)
         let needsPledge = lastPledgeDate == 0 || today > lastDay
-        let needsMood = !EventStore.hasLoggedMoodToday()
+        let moodEligible = streakDay >= 2 && !EventStore.hasLoggedMoodToday()
 
         // Guards prevent re-presenting an already-visible sheet when the app
         // backgrounds and foregrounds — `reload()` fires from `.onAppear` and
@@ -245,7 +250,7 @@ struct HomeView: View {
         // dismisses without committing would see the sheet bounce back.
         if needsPledge, !showingPledge {
             showingPledge = true
-        } else if needsMood, !showingMoodLog {
+        } else if moodEligible, !showingMoodLog {
             showingMoodLog = true
         }
     }

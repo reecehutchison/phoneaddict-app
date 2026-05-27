@@ -21,18 +21,6 @@ struct PledgeStep: View {
         model.answers.lineMode?.rule ?? "I will hold my line."
     }
 
-    private var plantName: String {
-        model.answers.plantName.trimmingCharacters(in: .whitespaces)
-    }
-
-    private var topReasons: [String] {
-        model.answers.reasons
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .prefix(3)
-            .map { $0 }
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             OnboardingHeader(
@@ -61,27 +49,9 @@ struct PledgeStep: View {
                         Text("I, \(name.isEmpty ? "____" : name), commit to quitting short-form video.")
                             .font(.elmBodyEmphasis)
 
-                        if !topReasons.isEmpty {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Why I'm doing this:")
-                                    .font(.elmCaption)
-                                    .foregroundStyle(.secondary)
-                                ForEach(topReasons, id: \.self) { reason in
-                                    Text("• \(reason)")
-                                        .font(.elmBody)
-                                }
-                            }
-                        }
-
                         Text("My rule: \(lineRuleText)")
                             .font(.elmBody)
                             .foregroundStyle(.secondary)
-
-                        if !plantName.isEmpty {
-                            Text("I will grow \(plantName) by holding the line.")
-                                .font(.elmBody)
-                                .foregroundStyle(.secondary)
-                        }
 
                         Text("I will open Elmsprout when I feel an urge. If I relapse, I will be honest, log it, and start over — not give up.")
                             .font(.elmBody)
@@ -162,6 +132,14 @@ struct PledgeStep: View {
         .onAppear {
             name = model.answers.pledgeName
             accepted = model.answers.pledgeAccepted
+            // Auto-focus the signature field after the screen settles so the keyboard
+            // pops up and the user knows exactly where to type. Without this the field
+            // sits below the pledge card and is easy to miss on first glance.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                if name.isEmpty {
+                    nameFocused = true
+                }
+            }
         }
     }
 }

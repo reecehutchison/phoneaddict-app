@@ -132,9 +132,6 @@ struct BrainRewiringSheet: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
-
-                    InformationalDisclaimer()
-                        .padding(.top, 8)
                 }
                 .padding(.bottom, 40)
             }

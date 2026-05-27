@@ -13,8 +13,14 @@ struct CalculatingStep: View {
     @State private var progress: Double = 0
     @State private var bulletIndex: Int = 0
     @State private var advanced = false
+    @State private var completed: Bool = false
 
     private let duration: Double = 12
+
+    /// Quartile of progress (0–4). Used as a haptic trigger so impacts fire only at
+    /// 25/50/75/100% boundaries, not on every tick. Float comparison on Double has
+    /// rounding noise; bucketing into an Int gives a clean discrete signal.
+    private var progressMilestone: Int { Int(progress * 4) }
 
     private var bullets: [String] {
         var out: [String] = []
@@ -94,6 +100,13 @@ struct CalculatingStep: View {
         .task {
             await runLoader()
         }
+        // Haptic moments — make the 12-second wait feel intentional under the thumb:
+        //  • light selection on each bullet rotation (~7 ticks total)
+        //  • light impact at 25/50/75/100% progress milestones
+        //  • success haptic the moment progress hits 100% (the payoff before auto-advance)
+        .sensoryFeedback(.selection, trigger: bulletIndex)
+        .sensoryFeedback(.impact(weight: .light), trigger: progressMilestone)
+        .sensoryFeedback(.success, trigger: completed)
     }
 
     private func runLoader() async {
@@ -109,6 +122,7 @@ struct CalculatingStep: View {
         await MainActor.run {
             if !advanced {
                 advanced = true
+                completed = true   // fires the success haptic
                 model.next()
             }
         }

@@ -27,6 +27,18 @@ struct TimeSpentStep: View {
         }
     }
 
+    /// Discrete severity bucket used as a haptic trigger so a tick fires only when
+    /// the user crosses a category boundary, not continuously while dragging.
+    private var severityBucket: Int {
+        switch minutes {
+        case ..<60: 0
+        case 60..<150: 1
+        case 150..<240: 2
+        case 240..<360: 3
+        default: 4
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             OnboardingHeader(
@@ -90,6 +102,7 @@ struct TimeSpentStep: View {
         .onAppear {
             minutes = Double(model.answers.scrollMinutesPerDay)
         }
+        .sensoryFeedback(.selection, trigger: severityBucket)
     }
 }
 

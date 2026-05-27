@@ -21,7 +21,6 @@ struct PlanSummaryStep: View {
     private var features: [Feature] {
         var out: [Feature] = []
 
-        let plant = model.answers.plantName.trimmingCharacters(in: .whitespaces)
         let goalText: String = {
             switch model.answers.goal {
             case .quitForever: "your forever-quit goal"
@@ -32,8 +31,8 @@ struct PlanSummaryStep: View {
         }()
         out.append(Feature(
             emoji: "🌱",
-            title: plant.isEmpty ? "Daily tree growth" : "\(plant) grows with you",
-            body: "A living visual of \(goalText). \(plant.isEmpty ? "It grows clean; it chops if you relapse." : "\(plant) grows clean; \(plant) chops if you relapse.")"
+            title: "A plant that grows with you",
+            body: "A living visual of \(goalText). It grows when you stay clean; it dies if you relapse. Name it after the paywall."
         ))
 
         if let top = model.answers.motivations.first {

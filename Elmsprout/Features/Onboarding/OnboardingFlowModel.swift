@@ -28,17 +28,16 @@ final class OnboardingFlowModel {
         case recoveryGraph        // 14
 
         // Phase 3 — Commit & Convert
-        // Order matters: plantName FIRST (anchor), then reasons (framed for the plant),
-        // then pledge (signed referencing both name + reasons), then summary.
+        // Plant naming + reasons capture intentionally NOT in onboarding —
+        // they live in the home-screen NamePlantSheet (post-paywall) and
+        // the Reasons tab respectively, to keep onboarding lean.
         case chooseGoal           // 15
         case defineLine           // 16
-        case plantName            // 17  (endowment effect — naming the plant locks attachment)
-        case reasons              // 18  (writes OnboardingAnswers.reasons — anchors pledge + paywall)
-        case pledge               // 19  (climax: sunk-cost commitment that quotes name + reasons)
-        case planSummary          // 20  (final personalized recap, now backed by real reasons + plantName)
+        case pledge               // 17  (sunk-cost commitment — climax before summary)
+        case planSummary          // 18  (final personalized recap into paywall)
 
         // Hand off to paywall
-        case paywall              // 21
+        case paywall              // 19
 
         /// Position in the visible flow (gender → planSummary). Used by the progress bar.
         /// Returns nil for steps that sit outside the bar (welcome and paywall).
@@ -49,9 +48,9 @@ final class OnboardingFlowModel {
             }
         }
 
-        /// Number of user-visible progress-bar steps. From gender (1) through planSummary (20)
-        /// inclusive = 20 steps. Welcome and paywall are intentionally outside the bar.
-        static var visibleStepCount: Int { 20 }
+        /// Number of user-visible progress-bar steps. From gender (1) through planSummary (18)
+        /// inclusive = 18 steps. Welcome and paywall are intentionally outside the bar.
+        static var visibleStepCount: Int { 18 }
     }
 
     // MARK: - State

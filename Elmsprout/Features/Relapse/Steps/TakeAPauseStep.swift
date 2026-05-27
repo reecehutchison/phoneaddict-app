@@ -28,18 +28,19 @@ struct TakeAPauseStep: View {
             Text("⏳")
                 .font(.system(size: 80))
 
-            Text("Take a pause.")
+            Text("Wait — did you actually slip?")
                 .font(.elmTitle)
                 .multilineTextAlignment(.center)
                 .padding(.top, 12)
+                .padding(.horizontal, 24)
 
-            Text("Urges feel huge in the moment — they're not.")
+            Text("Or is this a strong urge that feels like one?")
                 .font(.elmBodyEmphasis)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
                 .padding(.top, 10)
 
-            Text("Cravings peak around 90 seconds and then fade. Sit with this one for 30 — if you still want to log a slip after, that's your call.")
+            Text("Cravings peak at ~90 seconds, then fade. We make you wait 30 so you don't reset your streak over an urge that would've passed. If you really slipped, you can still log it. If the urge passes, ride it out — that's a win, and your streak stays alive.")
                 .font(.elmCaption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -68,7 +69,7 @@ struct TakeAPauseStep: View {
                 Button {
                     model.currentStep = .trigger
                 } label: {
-                    Text(timerActive ? "Continue in \(remaining)s" : "Continue anyway")
+                    Text(timerActive ? "I really slipped — \(remaining)s" : "I really slipped — log it")
                         .font(.elmButton)
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -90,7 +91,7 @@ struct TakeAPauseStep: View {
                     ))
                     dismiss()
                 } label: {
-                    Text("Actually, I'll ride it out")
+                    Text("It was just an urge — I'll ride it out")
                         .font(.elmFootnote)
                         .foregroundStyle(Color.brandSprout)
                         .padding(.vertical, 6)

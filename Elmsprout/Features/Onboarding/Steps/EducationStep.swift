@@ -58,6 +58,13 @@ struct EducationStep: View {
             }
             .animation(.easeInOut(duration: 0.2), value: page)
         }
+        .onAppear {
+            // Tint the system page-indicator dots so they show against the warm gradient.
+            // Default is white-on-white which is invisible on .bgWarm / .softSky. UIKit
+            // appearance proxy is the only way to style PageTabViewStyle dots in iOS 17.
+            UIPageControl.appearance().currentPageIndicatorTintColor = UIColor(Color.brandSproutDeep)
+            UIPageControl.appearance().pageIndicatorTintColor = UIColor(Color.primary.opacity(0.25))
+        }
     }
 
     private func factCard(_ fact: EducationalFact) -> some View {
