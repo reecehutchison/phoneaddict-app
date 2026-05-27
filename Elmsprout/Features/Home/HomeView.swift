@@ -30,7 +30,6 @@ struct HomeView: View {
         return elapsed + 1
     }
 
-    private var treeEmoji: String { StreakStage.emoji(for: streakDay) }
     private var stageLabel: String { StreakStage.label(for: streakDay) }
 
     private var reclaimedMinutes: Int {
@@ -84,10 +83,12 @@ struct HomeView: View {
                 .animation(.smooth(duration: 0.6), value: streakDay)
                 .padding(.top, 20)
 
-            Text(treeEmoji)
-                .font(.system(size: 150))
-                .padding(.top, 5)
-                .padding(.bottom, -10)
+            Image(StreakStage.image(for: streakDay))
+                .resizable()
+                .scaledToFit()
+                .frame(height: 220)
+                .padding(.top, -10)
+                .padding(.bottom, 8)
                 .onTapGesture {
                     if plantName.isEmpty {
                         showingNamePlant = true

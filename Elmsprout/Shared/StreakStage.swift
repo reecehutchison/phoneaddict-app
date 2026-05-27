@@ -10,21 +10,23 @@ import Foundation
 
 enum StreakStage {
 
-    // MARK: - Stage emoji (3-stage v1 — matches HomeView)
-
-    /// Tree emoji shown at the user's current streak day.
-    /// Three stages until the real art ships: seed → sprout → sapling.
-    static func emoji(for streakDay: Int) -> String {
-        if streakDay < 7 { return "🌱" }
-        if streakDay < 30 { return "🌿" }
-        return "🌳"
-    }
+    // MARK: - Stage label + image
 
     /// Plain-text stage label that pairs with the plant's name ("Greg the sprout").
+    /// v1 MVP: 3 stages. More stages added post-release as art ships.
     static func label(for streakDay: Int) -> String {
-        if streakDay < 7 { return "seed" }
-        if streakDay < 30 { return "sprout" }
-        return "sapling"
+        if streakDay < 7 { return "sprout" }
+        if streakDay < 30 { return "leafy" }
+        return "mighty"
+    }
+
+    /// Asset name for the plant illustration at this streak day.
+    /// TODO: As stage 2-3 art ships, replace the stubs below with
+    /// "PlantStage2" and "PlantStage3".
+    static func image(for streakDay: Int) -> String {
+        if streakDay < 7  { return "PlantStage1" }
+        if streakDay < 30 { return "PlantStage1" } // TODO: swap to "PlantStage2" when leafy art is drawn
+        return "PlantStage1"                       // TODO: swap to "PlantStage3" when mighty art is drawn
     }
 
     // MARK: - Reclaimed time
