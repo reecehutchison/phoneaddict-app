@@ -80,16 +80,9 @@ struct PledgeStep: View {
                             .focused($nameFocused)
                             .submitLabel(.done)
                             .onSubmit { nameFocused = false }
-                            .toolbar {
-                                // Keyboard toolbar Done button — lets the user dismiss
-                                // the keyboard so the bottom "Sign and continue" CTA
-                                // is reachable without overlap weirdness.
-                                ToolbarItemGroup(placement: .keyboard) {
-                                    Spacer()
-                                    Button("Done") { nameFocused = false }
-                                        .fontWeight(.semibold)
-                                }
-                            }
+                            // Note: no .toolbar(.keyboard) — requires a NavigationStack
+                            // ancestor to render, and OnboardingView is a bare ZStack.
+                            // Return key + tap-outside-to-dismiss are wired and sufficient.
                         Text("Just so you see your name on the pledge above.")
                             .font(.elmCaption)
                             .foregroundStyle(.secondary.opacity(0.8))
@@ -130,27 +123,34 @@ struct PledgeStep: View {
                 }
             }
 
-            OnboardingPrimaryButton(
-                title: "Sign and continue",
-                isEnabled: canContinue,
-                hint: "Type your name and check the box."
-            ) {
-                model.answers.pledgeName = name.trimmingCharacters(in: .whitespaces)
-                model.answers.pledgeAccepted = accepted
-                model.next()
+            // Hide the bottom CTA while the keyboard is up — when you tap into the
+            // name field the button used to ride up above the keyboard and look
+            // awkward. Now: keyboard up = button hidden, keyboard down (tap Done
+            // on the toolbar or tap outside) = button reappears in place.
+            if !nameFocused {
+                OnboardingPrimaryButton(
+                    title: "Sign and continue",
+                    isEnabled: canContinue,
+                    hint: "Type your name and check the box."
+                ) {
+                    model.answers.pledgeName = name.trimmingCharacters(in: .whitespaces)
+                    model.answers.pledgeAccepted = accepted
+                    model.next()
+                }
+                .transition(.opacity)
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: nameFocused)
+        // NOTE: intentionally NOT applying .ignoresSafeArea(.keyboard) here — that
+        // prevented the ScrollView from auto-scrolling the TextField above the
+        // keyboard, so the user couldn't see what they were typing. The bottom
+        // CTA is already hidden via the `if !nameFocused` guard above, so we don't
+        // need keyboard-avoidance suppression to keep it from "floating up."
         .onAppear {
             name = model.answers.pledgeName
             accepted = model.answers.pledgeAccepted
-            // Auto-focus the signature field after the screen settles so the keyboard
-            // pops up and the user knows exactly where to type. Without this the field
-            // sits below the pledge card and is easy to miss on first glance.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                if name.isEmpty {
-                    nameFocused = true
-                }
-            }
+            // Intentionally NOT auto-focusing the signature field — let the user
+            // read the pledge first, then tap the field when they're ready to sign.
         }
     }
 }

@@ -51,6 +51,10 @@ struct OnboardingView: View {
                         // each view's @AppStorage default (which is per-view init time).
                         let now = Date()
                         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: "quitStartDate")
+                        // Mark today's pledge as done so the home screen doesn't
+                        // immediately pop the daily-pledge sheet on first open —
+                        // the user JUST signed the onboarding pledge, that counts.
+                        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: "lastPledgeDate")
                         // Mirror onboarding-captured values to App Group for the widget.
                         SharedDefaults.mirror(
                             quitStartDate: now,

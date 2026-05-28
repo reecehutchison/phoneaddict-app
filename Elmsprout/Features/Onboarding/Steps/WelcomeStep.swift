@@ -21,7 +21,7 @@ struct WelcomeStep: View {
                 .font(.elmTitle)
                 .padding(.top, 16)
 
-            Text("Quit short-form video.\nGrow your tree.")
+            Text("Quit short-form video.\nGrow your plant.")
                 .font(.elmSubtitle)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)

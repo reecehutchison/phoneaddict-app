@@ -35,12 +35,13 @@ enum StreakStage {
     }
 
     /// Asset name for the plant illustration at this streak day.
-    /// TODO: stage 3 (mighty) art still pending — swap the last return value
-    /// from "PlantStage1" to "PlantStage3" when drawn.
+    /// Day 30+ falls back to PlantStage2 (leafy) until stage 3 art ships — better
+    /// than regressing to PlantStage1 (sprout), which would visually punish users
+    /// for crossing the day-30 milestone.
     static func image(for streakDay: Int) -> String {
         if streakDay < 7  { return "PlantStage1" }
         if streakDay < 30 { return "PlantStage2" }
-        return "PlantStage1"                       // TODO: swap to "PlantStage3" when mighty art is drawn
+        return "PlantStage2"                       // TODO: swap to "PlantStage3" when mighty art is drawn
     }
 
     // MARK: - Reclaimed time

@@ -86,9 +86,15 @@ final class OnboardingFlowModel {
         // Rebuild a synthetic linear history on resume so the back button isn't a dead
         // no-op on the first interaction. If the user resumes at step 12 they expect
         // back to take them to step 11, not silently nothing.
+        //
+        // Filter out .calculating and .analysisComplete — both have no back button and
+        // calculating re-runs its 12-second timer on every appearance, so popping back
+        // into them would trap the user in the loader with no escape.
         let all = Step.allCases
         if let resumedIdx = all.firstIndex(of: self.currentStep), resumedIdx > 0 {
-            self.history = Array(all.prefix(resumedIdx))
+            self.history = all.prefix(resumedIdx).filter {
+                $0 != .calculating && $0 != .analysisComplete
+            }
         }
     }
 

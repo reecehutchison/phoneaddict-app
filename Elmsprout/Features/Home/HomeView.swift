@@ -97,27 +97,29 @@ struct HomeView: View {
                 .animation(.smooth(duration: 0.6), value: streakDay)
                 .padding(.top, 20)
 
-            // .id binds the Image identity to streakDay so SwiftUI treats a stage
-            // change as a new view (transition applies, no stale-image risk on
-            // midnight rollover). The midnightTicker @State + scenePhase handler
-            // below already force body re-evaluation at the rollover; this just
-            // makes the swap visible without an app refresh.
-            Image(StreakStage.image(for: streakDay))
-                .resizable()
-                .scaledToFit()
-                .frame(height: 220)
-                .id("plant-stage-\(StreakStage.image(for: streakDay))")
-                .transition(.opacity.combined(with: .scale(scale: 0.94)))
-                .padding(.top, -10)
-                .padding(.bottom, 8)
-                .onTapGesture {
-                    if plantName.isEmpty {
-                        showingNamePlant = true
-                    } else {
-                        showingBrainRewiring = true
-                    }
+            // Plant image. The .id binds identity to the asset name so SwiftUI
+            // treats a stage change as a view replacement. Wrapping in a Group
+            // and putting .animation on the GROUP (not the Image itself) is what
+            // actually animates the .id-driven transition — a per-view .animation
+            // on the Image doesn't wrap the identity change in animation context.
+            Group {
+                Image(StreakStage.image(for: streakDay))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 220)
+                    .id("plant-stage-\(StreakStage.image(for: streakDay))")
+                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
+            }
+            .animation(.easeInOut(duration: 0.6), value: StreakStage.image(for: streakDay))
+            .padding(.top, -10)
+            .padding(.bottom, 8)
+            .onTapGesture {
+                if plantName.isEmpty {
+                    showingNamePlant = true
+                } else {
+                    showingBrainRewiring = true
                 }
-                .animation(.easeInOut(duration: 0.6), value: StreakStage.image(for: streakDay))
+            }
 
             if plantName.isEmpty {
                 Button {

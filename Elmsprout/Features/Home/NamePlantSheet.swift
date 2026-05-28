@@ -94,11 +94,9 @@ struct NamePlantSheet: View {
                 }
             }
         }
-        .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                focused = true
-            }
-        }
+        // Intentionally NOT auto-focusing the text field — let the user see the
+        // screen first, then tap into the field if they want to type. The keyboard
+        // popping immediately on every open felt aggressive.
     }
 
     private func commit() {

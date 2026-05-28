@@ -301,15 +301,6 @@ struct ProfileView: View {
     }
 }
 
-// MARK: - String helper
-
-private extension String {
-    func lowercaseFirst() -> String {
-        guard let first else { return self }
-        return first.lowercased() + dropFirst()
-    }
-}
-
 // MARK: - Flow chips
 
 struct FlowChips: View {
