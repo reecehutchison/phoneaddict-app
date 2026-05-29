@@ -13,8 +13,13 @@ struct ProfileView: View {
     @State private var answers: OnboardingAnswers = OnboardingAnswers()
     @State private var editingReasons = false
     @State private var editingLine = false
-    @State private var showingResetConfirm = false
+    @State private var editingIntentions = false
+    @State private var showingSignOutConfirm = false
+    @State private var showingDeleteConfirm = false
+    @State private var deleteError: String?
     @State private var restorePurchasesAlert: RestoreState = .idle
+
+    @Environment(AuthState.self) private var authState
 
     enum RestoreState { case idle, info, noSubscription }
 
@@ -27,10 +32,11 @@ struct ProfileView: View {
             VStack(spacing: 16) {
                 identityHeader
                 myWhySection
+                myIntentionsSection
                 myLineSection
                 subscriptionSection
                 supportSection
-                resetButton
+                accountSection
                 InformationalDisclaimer()
                     .padding(.top, 24)
             }
@@ -53,11 +59,32 @@ struct ProfileView: View {
         .sheet(isPresented: $editingLine, onDismiss: reload) {
             EditLineSheet(answers: $answers)
         }
-        .alert("Reset your journey?", isPresented: $showingResetConfirm) {
+        .sheet(isPresented: $editingIntentions, onDismiss: reload) {
+            EditIntentionsSheet(answers: $answers)
+        }
+        .alert("Sign out?", isPresented: $showingSignOutConfirm) {
             Button("Cancel", role: .cancel) {}
-            Button("Reset everything", role: .destructive) { resetAll() }
+            Button("Sign out", role: .destructive) {
+                Task { await authState.signOut() }
+            }
         } message: {
-            Text("This wipes your streak, your reasons, your line, and all settings. You'll go through onboarding again. This can't be undone.")
+            Text("Your data stays in the cloud. You can sign back in anytime to pick up where you left off.")
+        }
+        .alert("Delete your account?", isPresented: $showingDeleteConfirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete forever", role: .destructive) {
+                Task { await deleteAccount() }
+            }
+        } message: {
+            Text("This permanently deletes your account, streak, reasons, and history. Your subscription stays with Apple. There is no undo.")
+        }
+        .alert("Couldn't delete account", isPresented: Binding(
+            get: { deleteError != nil },
+            set: { if !$0 { deleteError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(deleteError ?? "")
         }
         .alert("Restore purchases", isPresented: Binding(
             get: { restorePurchasesAlert == .info },
@@ -147,6 +174,35 @@ struct ProfileView: View {
         }
     }
 
+    private var myIntentionsSection: some View {
+        ProfileSection(
+            title: "My if-then plans",
+            subtitle: "Pre-decided moves for when the urge hits.",
+            trailingAction: { editingIntentions = true },
+            trailingLabel: "Edit"
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                if answers.implementationIntentions.isEmpty {
+                    Text("No plans saved yet.")
+                        .font(.elmCaption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(answers.implementationIntentions) { plan in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("When \(plan.trigger)")
+                                    .font(.elmCaption)
+                                    .foregroundStyle(.secondary)
+                                Text("→ \(plan.action)")
+                                    .font(.elmBody)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private var myLineSection: some View {
         ProfileSection(
             title: "My line",
@@ -226,21 +282,27 @@ struct ProfileView: View {
         }
     }
 
-    private var resetButton: some View {
-        VStack(spacing: 4) {
-            ProfileRow(
-                icon: "🪓",
-                label: "Reset my journey",
-                showsChevron: false,
-                destructive: true
-            ) {
-                showingResetConfirm = true
+    private var accountSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Account")
+                .font(.elmCardTitle)
+                .padding(.horizontal, 4)
+                .padding(.top, 4)
+
+            VStack(spacing: 8) {
+                ProfileRow(icon: "↪", label: "Sign out") {
+                    showingSignOutConfirm = true
+                }
+                ProfileRow(
+                    icon: "🗑",
+                    label: "Delete my account",
+                    showsChevron: false,
+                    destructive: true
+                ) {
+                    showingDeleteConfirm = true
+                }
             }
-            Text("Wipes your streak, reasons, and settings.")
-                .font(.elmCaption)
-                .foregroundStyle(.secondary)
         }
-        .padding(.top, 12)
     }
 
     // MARK: - Helpers
@@ -275,30 +337,17 @@ struct ProfileView: View {
         }
     }
 
-    private func resetAll() {
-        // Wipe @AppStorage keys
-        let keys = [
-            "hasCompletedOnboarding",
-            "quitStartDate",
-            "urgesResisted",
-            "relapseCount",
-            "lastRelapseTriggerRaw",
-            "lastRelapseReflectionRaw",
-            "lastRelapseStreakDays",
-            "lastRelapseDate",
-            "lastPledgeDate",
-            "onboardingCurrentStepRaw"  // resume pointer from OnboardingFlowModel
-        ]
-        let defaults = UserDefaults.standard
-        for key in keys { defaults.removeObject(forKey: key) }
-
-        OnboardingStore.clear()
-        EventStore.clear()
-        NotificationScheduler.cancelAll()
-        SharedDefaults.clear()
-        // hasCompletedOnboarding toggles last so ContentView swaps back to OnboardingView.
-        hasCompletedOnboarding = false
+    private func deleteAccount() async {
+        do {
+            try await SyncService.shared.deleteMyAccount()
+            // Server cascade-deletes profile + all child rows. Now wipe local
+            // state and force sign-out so the user lands on SignInScreen.
+            await authState.signOut()
+        } catch {
+            deleteError = error.localizedDescription
+        }
     }
+
 }
 
 // MARK: - Flow chips

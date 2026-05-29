@@ -84,11 +84,15 @@ struct TakeAPauseStep: View {
                     // Bail out — they survived the urge without confirming relapse.
                     // That IS resisting an urge. Count it.
                     urgesResisted += 1
-                    EventStore.appendUrge(UrgeEvent(
-                        halt: nil,
-                        tool: nil,
-                        rating: nil
-                    ))
+                    let event = UrgeEvent(halt: nil, tool: nil, rating: nil)
+                    EventStore.appendUrge(event)
+                    let newCount = urgesResisted
+                    Task {
+                        await SyncService.shared.logUrgeEvent(event)
+                        await SyncService.shared.patchQuitState(
+                            UrgesResistedPatch(urges_resisted: newCount)
+                        )
+                    }
                     dismiss()
                 } label: {
                     Text("It was just an urge — I'll ride it out")

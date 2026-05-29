@@ -40,11 +40,21 @@ struct PanicView: View {
                 case .resolution:
                     ResolutionStep(model: model) {
                         urgesResisted += 1
-                        EventStore.appendUrge(UrgeEvent(
+                        let event = UrgeEvent(
                             halt: model.haltSelection?.rawValue,
                             tool: model.toolChosen?.rawValue,
                             rating: model.postRating
-                        ))
+                        )
+                        EventStore.appendUrge(event)
+
+                        // Sync: log the urge + bump quit_state counter.
+                        let newCount = urgesResisted
+                        Task {
+                            await SyncService.shared.logUrgeEvent(event)
+                            await SyncService.shared.patchQuitState(
+                                UrgesResistedPatch(urges_resisted: newCount)
+                            )
+                        }
                         dismiss()
                     }
                 }

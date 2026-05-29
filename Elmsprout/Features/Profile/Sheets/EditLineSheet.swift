@@ -90,6 +90,15 @@ struct EditLineSheet: View {
             answers.limitMinutes = Int(limitMinutes)
         }
         OnboardingStore.save(answers)
+        let snapshot = answers
+        let linePatch = LineModeLimitPatch(
+            line_mode: selected.rawValue,
+            daily_limit_minutes: selected == .limit ? Int(limitMinutes) : nil
+        )
+        Task {
+            await SyncService.shared.pushOnboarding(snapshot)
+            await SyncService.shared.patchQuitState(linePatch)
+        }
         dismiss()
     }
 }

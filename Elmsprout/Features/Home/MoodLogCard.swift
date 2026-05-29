@@ -86,7 +86,9 @@ struct MoodLogCard: View {
     }
 
     private func logMood(_ rating: Int) {
-        EventStore.appendMood(MoodEvent(rating: rating, streakDay: streakDay))
+        let event = MoodEvent(rating: rating, streakDay: streakDay)
+        EventStore.appendMood(event)
+        Task { await SyncService.shared.logMoodEvent(event) }
         justLoggedRating = rating
         alreadyLoggedToday = true
         animateChecked.toggle()

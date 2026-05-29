@@ -204,7 +204,13 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showingPledge) {
             DailyPledgeSheet(streakDay: streakDay, plantName: plantName) {
-                lastPledgeDate = Date().timeIntervalSince1970
+                let now = Date()
+                lastPledgeDate = now.timeIntervalSince1970
+                Task {
+                    await SyncService.shared.patchQuitState(
+                        LastPledgePatch(last_pledge_date: now, pledge_streak_days: streakDay)
+                    )
+                }
             }
             .interactiveDismissDisabled()
         }
@@ -292,6 +298,7 @@ struct HomeView: View {
         OnboardingStore.save(answers)
         plantName = name
         SharedDefaults.setPlantName(name)
+        Task { await SyncService.shared.updatePlantName(name) }
     }
 }
 

@@ -269,30 +269,85 @@ struct OnboardingAnswers: Codable {
 
 // MARK: - Persistence
 
+/// Onboarding answers contain free-text user content (reasons, if-then plans,
+/// pledge name) which warrants stronger data protection than UserDefaults.
+/// Stored in `Application Support/onboarding_answers.json` with
+/// `FileProtectionType.complete` (unreadable while device is locked) and
+/// excluded from iCloud backups. Legacy UserDefaults JSON is migrated on
+/// first read.
 enum OnboardingStore {
-    private static let answersKey = "onboardingAnswersJSON"
+    private static let filename = "onboarding_answers.json"
+    private static let legacyKey = "onboardingAnswersJSON"
+    private static let queue = DispatchQueue(label: "co.elmsprout.onboardingstore")
 
     static func save(_ answers: OnboardingAnswers) {
         var sanitized = answers
-        // Defense in depth: never persist empty reasons even if the screen handler missed them.
         sanitized.reasons = sanitized.reasons
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        guard let data = try? JSONEncoder().encode(sanitized),
-              let json = String(data: data, encoding: .utf8) else { return }
-        UserDefaults.standard.set(json, forKey: answersKey)
+        queue.sync {
+            guard let url = fileURL(),
+                  let data = try? JSONEncoder().encode(sanitized) else { return }
+            do {
+                try data.write(to: url, options: [.atomic, .completeFileProtection])
+                var mutable = url
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try? mutable.setResourceValues(values)
+            } catch {
+                print("OnboardingStore persist failed: \(error)")
+            }
+        }
     }
 
     static func load() -> OnboardingAnswers? {
-        guard let json = UserDefaults.standard.string(forKey: answersKey),
-              let data = json.data(using: .utf8),
-              let answers = try? JSONDecoder().decode(OnboardingAnswers.self, from: data) else {
+        queue.sync {
+            if let url = fileURL(),
+               FileManager.default.fileExists(atPath: url.path),
+               let data = try? Data(contentsOf: url),
+               let answers = try? JSONDecoder().decode(OnboardingAnswers.self, from: data) {
+                return answers
+            }
+            // One-time migration from legacy UserDefaults JSON.
+            if let json = UserDefaults.standard.string(forKey: legacyKey),
+               let data = json.data(using: .utf8),
+               let answers = try? JSONDecoder().decode(OnboardingAnswers.self, from: data) {
+                UserDefaults.standard.removeObject(forKey: legacyKey)
+                // Route through the full save() path so the migrated file
+                // gets both .completeFileProtection AND isExcludedFromBackup.
+                // Cannot call save() inline (queue.sync re-entrance) — apply
+                // both writes directly.
+                if let url = fileURL(),
+                   let encoded = try? JSONEncoder().encode(answers) {
+                    try? encoded.write(to: url, options: [.atomic, .completeFileProtection])
+                    var mutable = url
+                    var values = URLResourceValues()
+                    values.isExcludedFromBackup = true
+                    try? mutable.setResourceValues(values)
+                }
+                return answers
+            }
             return nil
         }
-        return answers
     }
 
     static func clear() {
-        UserDefaults.standard.removeObject(forKey: answersKey)
+        queue.sync {
+            if let url = fileURL() {
+                try? FileManager.default.removeItem(at: url)
+            }
+            UserDefaults.standard.removeObject(forKey: legacyKey)
+        }
+    }
+
+    private static func fileURL() -> URL? {
+        let fm = FileManager.default
+        guard let dir = try? fm.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        ) else { return nil }
+        return dir.appendingPathComponent(filename)
     }
 }

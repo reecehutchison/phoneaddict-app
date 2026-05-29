@@ -13,12 +13,18 @@ struct RelapseSheet: View {
     // Mutated only by commitReset(). Read once to snapshot the broken streak length.
     @AppStorage("quitStartDate") private var quitStartDate: Double = 0
 
-    // Future-Log placeholders (most-recent-event only; SwiftData history comes with Log tab).
+    // Most-recent-event summary cache. The full history with the same values
+    // lives in EventStore (file-protected). These @AppStorage copies are enum
+    // raw values ("stressed", "boredom") not free-text — sensitivity is low
+    // enough to accept the iCloud-backup exposure trade-off vs. round-tripping
+    // through EventStore on every render. Migrate to file-protected if v1.1
+    // adds free-text triggers/reflections.
     @AppStorage("relapseCount") private var relapseCount: Int = 0
     @AppStorage("lastRelapseTriggerRaw") private var lastRelapseTriggerRaw: String = ""
     @AppStorage("lastRelapseReflectionRaw") private var lastRelapseReflectionRaw: String = ""
     @AppStorage("lastRelapseStreakDays") private var lastRelapseStreakDays: Int = 0
     @AppStorage("lastRelapseDate") private var lastRelapseDate: Double = 0
+    @AppStorage("urgesResisted") private var urgesResisted: Int = 0
 
     var body: some View {
         ZStack {
@@ -70,12 +76,13 @@ struct RelapseSheet: View {
         lastRelapseStreakDays = oldStreakDays
         lastRelapseDate = Date().timeIntervalSince1970
 
-        // Append to event history (Log tab timeline)
-        EventStore.appendRelapse(RelapseEvent(
+        // Build event once so the same UUID is used locally and remotely.
+        let event = RelapseEvent(
             trigger: model.selectedTrigger?.rawValue ?? "",
             reflection: model.selectedReflection?.rawValue ?? "",
             streakDaysBroken: oldStreakDays
-        ))
+        )
+        EventStore.appendRelapse(event)
 
         // Commit the reset itself
         quitStartDate = Date().timeIntervalSince1970
@@ -96,6 +103,25 @@ struct RelapseSheet: View {
 
         // Refresh notifications — streak just changed
         NotificationScheduler.schedule()
+
+        // Sync to Supabase: log the event + patch quit_state + clear plant name.
+        // Reset to 0 on relapse — urges_resisted and pledge_streak follow the tree.
+        urgesResisted = 0
+        let newRelapseCount = relapseCount
+        let newStart = Date(timeIntervalSince1970: quitStartDate)
+        let recordedAt = Date(timeIntervalSince1970: lastRelapseDate)
+        Task {
+            await SyncService.shared.logRelapseEvent(event)
+            await SyncService.shared.patchQuitState(RelapsePatch(
+                quit_start_date: newStart,
+                relapse_count: newRelapseCount,
+                last_relapse_date: recordedAt,
+                last_relapse_streak_days: oldStreakDays,
+                urges_resisted: 0,
+                pledge_streak_days: 0
+            ))
+            await SyncService.shared.updatePlantName("")
+        }
 
         // Dismiss back to home. Death animation will live on home screen (future work).
         dismiss()

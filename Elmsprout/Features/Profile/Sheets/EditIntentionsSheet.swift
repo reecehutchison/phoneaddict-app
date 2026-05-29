@@ -134,6 +134,8 @@ struct EditIntentionsSheet: View {
         }
         answers.implementationIntentions = cleaned
         OnboardingStore.save(answers)
+        let snapshot = answers
+        Task { await SyncService.shared.pushOnboarding(snapshot) }
         dismiss()
     }
 }

@@ -47,21 +47,37 @@ struct OnboardingView: View {
                 case .paywall:
                     OnboardingPaywallStep {
                         model.complete()
-                        // Explicitly write quitStartDate so it doesn't rely on
-                        // each view's @AppStorage default (which is per-view init time).
                         let now = Date()
                         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: "quitStartDate")
-                        // Mark today's pledge as done so the home screen doesn't
-                        // immediately pop the daily-pledge sheet on first open —
-                        // the user JUST signed the onboarding pledge, that counts.
                         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: "lastPledgeDate")
-                        // Mirror onboarding-captured values to App Group for the widget.
                         SharedDefaults.mirror(
                             quitStartDate: now,
                             plantName: model.answers.plantName,
                             dailyScrollMinutes: model.answers.scrollMinutesPerDay
                         )
                         NotificationScheduler.requestPermissionAndSchedule()
+
+                        // Push to Supabase: full onboarding answers + initial quit_state row.
+                        let answers = model.answers
+                        Task {
+                            await SyncService.shared.pushOnboarding(answers)
+                            await SyncService.shared.upsertQuitState(QuitStateRecord(
+                                quitStartDate: now,
+                                lineMode: answers.lineMode?.rawValue ?? "hard",
+                                goal: GoalSchemaValue.from(answers.goal),
+                                dailyLimitMinutes: answers.lineMode == .limit ? answers.limitMinutes : nil,
+                                dailyScrollMinutes: answers.scrollMinutesPerDay,
+                                urgesResisted: 0,
+                                relapseCount: 0,
+                                lastRelapseDate: nil,
+                                lastRelapseStreakDays: nil,
+                                lastPledgeDate: now,
+                                pledgeSignedDate: now,
+                                pledgeStreakDays: 1,
+                                trialStartedAt: nil
+                            ))
+                        }
+
                         hasCompletedOnboarding = true
                     }
                 }

@@ -2,11 +2,20 @@
 //  EventStore.swift
 //  Elmsprout
 //
-//  Event-level history for the Log tab. Two streams:
+//  Event-level history for the Log tab. Three streams:
 //    - RelapseEvent: written when the user confirms "I slipped"
 //    - UrgeEvent:    written when the user completes a Panic flow resolution
+//    - MoodEvent:    written when the user logs daily mood
 //
-//  Persisted as JSON arrays in UserDefaults. v1.1 may migrate to SwiftData.
+//  Storage: protected files in Application Support — NOT UserDefaults.
+//  Rationale: relapse reflections and urge notes are free-text recovery data,
+//  which warrants FileProtectionType.complete (encrypted at rest while device
+//  is locked) and excludeFromBackup (keep out of iCloud). UserDefaults .plist
+//  has weaker data protection class and lands in backups by default.
+//
+//  Public API is unchanged from the previous UserDefaults-backed version, so
+//  feature code (RelapseSheet, PanicView, HomeView, LogView) doesn't change.
+//  First read on launch migrates any legacy UserDefaults JSON automatically.
 //
 
 import Foundation
@@ -32,9 +41,9 @@ struct RelapseEvent: Codable, Identifiable {
 struct UrgeEvent: Codable, Identifiable {
     let id: UUID
     let date: Date
-    let halt: String?        // PanicFlowModel.HALT.rawValue
-    let tool: String?        // PanicFlowModel.Tool.rawValue
-    let rating: Int?         // 1-5 post-resolution rating
+    let halt: String?
+    let tool: String?
+    let rating: Int?
 
     init(id: UUID = UUID(), date: Date = .now, halt: String?, tool: String?, rating: Int?) {
         self.id = id
@@ -48,8 +57,8 @@ struct UrgeEvent: Codable, Identifiable {
 struct MoodEvent: Codable, Identifiable {
     let id: UUID
     let date: Date
-    let rating: Int          // 1-5 (😣 😟 😐 🙂 😌)
-    let streakDay: Int       // captured at log time so we can correlate later
+    let rating: Int
+    let streakDay: Int
 
     init(id: UUID = UUID(), date: Date = .now, rating: Int, streakDay: Int) {
         self.id = id
@@ -62,13 +71,20 @@ struct MoodEvent: Codable, Identifiable {
 // MARK: - Store
 
 enum EventStore {
-    private static let relapsesKey = "relapseEventsJSON"
-    private static let urgesKey = "urgeEventsJSON"
-    private static let moodsKey = "moodEventsJSON"
-
-    /// Serial queue so concurrent appends don't lose events.
-    /// (Read-modify-write into UserDefaults is otherwise a classic lost-update.)
     private static let queue = DispatchQueue(label: "co.elmsprout.eventstore")
+
+    // Legacy UserDefaults keys — only read for one-time migration into the protected file.
+    private enum LegacyKey {
+        static let relapses = "relapseEventsJSON"
+        static let urges    = "urgeEventsJSON"
+        static let moods    = "moodEventsJSON"
+    }
+
+    private enum Filename {
+        static let relapses = "relapse_events.json"
+        static let urges    = "urge_events.json"
+        static let moods    = "mood_events.json"
+    }
 
     // MARK: Relapses
 
@@ -76,7 +92,7 @@ enum EventStore {
         queue.sync {
             var all = loadRelapsesUnsafe()
             all.append(event)
-            persist(all, key: relapsesKey)
+            persistFile(all, filename: Filename.relapses)
         }
     }
 
@@ -84,8 +100,21 @@ enum EventStore {
         queue.sync { loadRelapsesUnsafe() }
     }
 
+    static func replaceRelapses(_ events: [RelapseEvent]) {
+        queue.sync { persistFile(events, filename: Filename.relapses) }
+    }
+
     private static func loadRelapsesUnsafe() -> [RelapseEvent] {
-        load(key: relapsesKey, as: [RelapseEvent].self) ?? []
+        if let fromFile: [RelapseEvent] = loadFile(filename: Filename.relapses) {
+            return fromFile
+        }
+        // One-time migration from the old UserDefaults JSON, if present.
+        if let legacy = loadLegacy(LegacyKey.relapses, as: [RelapseEvent].self) {
+            persistFile(legacy, filename: Filename.relapses)
+            UserDefaults.standard.removeObject(forKey: LegacyKey.relapses)
+            return legacy
+        }
+        return []
     }
 
     // MARK: Urges
@@ -94,7 +123,7 @@ enum EventStore {
         queue.sync {
             var all = loadUrgesUnsafe()
             all.append(event)
-            persist(all, key: urgesKey)
+            persistFile(all, filename: Filename.urges)
         }
     }
 
@@ -102,8 +131,20 @@ enum EventStore {
         queue.sync { loadUrgesUnsafe() }
     }
 
+    static func replaceUrges(_ events: [UrgeEvent]) {
+        queue.sync { persistFile(events, filename: Filename.urges) }
+    }
+
     private static func loadUrgesUnsafe() -> [UrgeEvent] {
-        load(key: urgesKey, as: [UrgeEvent].self) ?? []
+        if let fromFile: [UrgeEvent] = loadFile(filename: Filename.urges) {
+            return fromFile
+        }
+        if let legacy = loadLegacy(LegacyKey.urges, as: [UrgeEvent].self) {
+            persistFile(legacy, filename: Filename.urges)
+            UserDefaults.standard.removeObject(forKey: LegacyKey.urges)
+            return legacy
+        }
+        return []
     }
 
     // MARK: Moods
@@ -112,7 +153,7 @@ enum EventStore {
         queue.sync {
             var all = loadMoodsUnsafe()
             all.append(event)
-            persist(all, key: moodsKey)
+            persistFile(all, filename: Filename.moods)
         }
     }
 
@@ -120,11 +161,22 @@ enum EventStore {
         queue.sync { loadMoodsUnsafe() }
     }
 
-    private static func loadMoodsUnsafe() -> [MoodEvent] {
-        load(key: moodsKey, as: [MoodEvent].self) ?? []
+    static func replaceMoods(_ events: [MoodEvent]) {
+        queue.sync { persistFile(events, filename: Filename.moods) }
     }
 
-    /// True if the user has already logged a mood today (calendar day, not 24h).
+    private static func loadMoodsUnsafe() -> [MoodEvent] {
+        if let fromFile: [MoodEvent] = loadFile(filename: Filename.moods) {
+            return fromFile
+        }
+        if let legacy = loadLegacy(LegacyKey.moods, as: [MoodEvent].self) {
+            persistFile(legacy, filename: Filename.moods)
+            UserDefaults.standard.removeObject(forKey: LegacyKey.moods)
+            return legacy
+        }
+        return []
+    }
+
     static func hasLoggedMoodToday() -> Bool {
         let cal = Calendar.current
         let today = cal.startOfDay(for: .now)
@@ -134,26 +186,62 @@ enum EventStore {
     // MARK: Reset
 
     static func clear() {
-        UserDefaults.standard.removeObject(forKey: relapsesKey)
-        UserDefaults.standard.removeObject(forKey: urgesKey)
-        UserDefaults.standard.removeObject(forKey: moodsKey)
+        queue.sync {
+            for name in [Filename.relapses, Filename.urges, Filename.moods] {
+                if let url = fileURL(filename: name) {
+                    try? FileManager.default.removeItem(at: url)
+                }
+            }
+            for key in [LegacyKey.relapses, LegacyKey.urges, LegacyKey.moods] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+        }
     }
 
-    // MARK: Internals
+    // MARK: - File helpers
 
-    private static func persist<T: Codable>(_ value: T, key: String) {
-        guard let data = try? JSONEncoder().encode(value),
-              let json = String(data: data, encoding: .utf8) else { return }
-        UserDefaults.standard.set(json, forKey: key)
+    private static func fileURL(filename: String) -> URL? {
+        let fm = FileManager.default
+        guard let dir = try? fm.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        ) else { return nil }
+        return dir.appendingPathComponent(filename)
     }
 
-    private static func load<T: Codable>(key: String, as type: T.Type) -> T? {
-        guard let json = UserDefaults.standard.string(forKey: key),
-              let data = json.data(using: .utf8),
-              let value = try? JSONDecoder().decode(T.self, from: data) else {
+    private static func loadFile<T: Decodable>(filename: String) -> [T]? {
+        guard let url = fileURL(filename: filename),
+              FileManager.default.fileExists(atPath: url.path),
+              let data = try? Data(contentsOf: url),
+              let arr = try? JSONDecoder().decode([T].self, from: data) else {
             return nil
         }
-        return value
+        return arr
+    }
+
+    private static func persistFile<T: Encodable>(_ value: [T], filename: String) {
+        guard let url = fileURL(filename: filename),
+              let data = try? JSONEncoder().encode(value) else { return }
+        do {
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+            var mutable = url
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? mutable.setResourceValues(values)
+        } catch {
+            print("EventStore persist failed: \(error)")
+        }
+    }
+
+    private static func loadLegacy<T: Decodable>(_ key: String, as type: [T].Type) -> [T]? {
+        guard let json = UserDefaults.standard.string(forKey: key),
+              let data = json.data(using: .utf8),
+              let arr = try? JSONDecoder().decode([T].self, from: data) else {
+            return nil
+        }
+        return arr
     }
 }
 

@@ -118,6 +118,8 @@ struct EditReasonsSheet: View {
         guard cleaned.count >= 3 else { return }
         answers.reasons = cleaned
         OnboardingStore.save(answers)
+        let snapshot = answers
+        Task { await SyncService.shared.pushOnboarding(snapshot) }
         dismiss()
     }
 }

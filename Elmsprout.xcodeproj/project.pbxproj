@@ -6,6 +6,12 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		6274E0892FC9010200641CCB /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = 6274E0882FC9010200641CCB /* Auth */; };
+		6274E08B2FC9010200641CCB /* PostgREST in Frameworks */ = {isa = PBXBuildFile; productRef = 6274E08A2FC9010200641CCB /* PostgREST */; };
+		6274E08D2FC9010200641CCB /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 6274E08C2FC9010200641CCB /* Supabase */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		624B39112FC163C4002D67B8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -67,6 +73,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6274E08B2FC9010200641CCB /* PostgREST in Frameworks */,
+				6274E0892FC9010200641CCB /* Auth in Frameworks */,
+				6274E08D2FC9010200641CCB /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -138,6 +147,9 @@
 			);
 			name = Elmsprout;
 			packageProductDependencies = (
+				6274E0882FC9010200641CCB /* Auth */,
+				6274E08A2FC9010200641CCB /* PostgREST */,
+				6274E08C2FC9010200641CCB /* Supabase */,
 			);
 			productName = Elmsprout;
 			productReference = 624B38FE2FC163BA002D67B8 /* Elmsprout.app */;
@@ -221,6 +233,9 @@
 			);
 			mainGroup = 624B38F52FC163BA002D67B8;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6274E0872FC9010200641CCB /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 624B38FF2FC163BA002D67B8 /* Products */;
 			projectDirPath = "";
@@ -436,7 +451,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = reecehutchison.Elmsprout;
+				PRODUCT_BUNDLE_IDENTIFIER = co.elmsprout.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -466,7 +481,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = reecehutchison.Elmsprout;
+				PRODUCT_BUNDLE_IDENTIFIER = co.elmsprout.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -586,6 +601,35 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		6274E0872FC9010200641CCB /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.5.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6274E0882FC9010200641CCB /* Auth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6274E0872FC9010200641CCB /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Auth;
+		};
+		6274E08A2FC9010200641CCB /* PostgREST */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6274E0872FC9010200641CCB /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = PostgREST;
+		};
+		6274E08C2FC9010200641CCB /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6274E0872FC9010200641CCB /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 624B38F62FC163BA002D67B8 /* Project object */;
 }
