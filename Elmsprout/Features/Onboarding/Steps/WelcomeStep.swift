@@ -7,7 +7,6 @@ import SwiftUI
 
 struct WelcomeStep: View {
     let model: OnboardingFlowModel
-    @State private var showingSignInPlaceholder = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,27 +41,9 @@ struct WelcomeStep: View {
                         .background(Color.accentColor)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
-
-                Button {
-                    showingSignInPlaceholder = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Text("Already have an account?")
-                            .foregroundStyle(.secondary)
-                        Text("Sign in")
-                            .foregroundStyle(Color.accentColor)
-                            .fontWeight(.semibold)
-                    }
-                    .font(.elmCaption)
-                }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 40)
-        }
-        .alert("Sign in coming soon", isPresented: $showingSignInPlaceholder) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Account sign-in will be wired up once Apple Developer Program activates. For now, continue with onboarding.")
         }
     }
 }
